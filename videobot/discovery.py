@@ -53,7 +53,8 @@ SCAN = r"""() => {
    if(score>=4) items.push({url:href,title:a.title || text || a.getAttribute('aria-label') || ''});
  }
  const rel=document.querySelector('link[rel="next"]'); if(rel) next=absolute(rel.href);
- return {media:[...media],items,next,title:document.title};
+ const scrollable=(document.documentElement.scrollHeight - window.innerHeight) > 8;
+ return {media:[...media],items,next,title:document.title,scrollable};
 }""".replace("__MEDIA_EXTENSIONS__", "|".join(ext[1:] for ext in MEDIA_EXTENSIONS + MANIFEST_EXTENSIONS))
 
 
@@ -209,25 +210,29 @@ class Discovery:
                         if origin_key(page.url) != origin:
                             self.emit("log", level="warning", message="Skipped redirect outside the collection domain.")
                             continue
-                        previous, stable = None, 0
-                        # Bounded adaptive scroll; completion depends on stable discoveries, not a six-scroll assumption.
+                        previous, stable, data = None, 0, None
+                        # Bounded adaptive scroll; exit immediately on non-scrollable static pages.
                         for _ in range(30):
                             self.cancel.check()
                             data = page.evaluate(SCAN)
                             fingerprint = (tuple(data["media"]), tuple(i["url"] for i in data["items"]))
                             stable = stable + 1 if fingerprint == previous else 0
                             previous = fingerprint
-                            if stable >= 3:
-                                break
+                            if stable >= 3 or (not data.get("scrollable") and stable >= 0 and previous == fingerprint):
+                                if not data.get("scrollable"):
+                                    break
+                                if stable >= 3:
+                                    break
                             page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-                            self.cancel.wait(0.4)
+                            self.cancel.wait(0.35)
                         else:
                             self.emit(
                                 "log", level="warning", message="Scroll budget reached; page may have more items."
                             )
                         while True:
                             self.cancel.check()
-                            data = page.evaluate(SCAN)
+                            if data is None:
+                                data = page.evaluate(SCAN)
                             for src in data["media"]:
                                 direct = urlsplit(src).path.lower().endswith(MEDIA_EXTENSIONS) and not is_native(src)
                                 self.add(Candidate(src, data["title"], referer=current, direct=direct))
@@ -251,7 +256,7 @@ class Discovery:
                                 break
                             before = (tuple(data["media"]), tuple(i["url"] for i in data["items"]))
                             button.click()
-                            self.cancel.wait(0.7)
+                            self.cancel.wait(0.6)
                             if origin_key(page.url) != origin:
                                 self.emit("log", level="warning", message="Stopped pagination redirect outside domain.")
                                 break
@@ -261,8 +266,8 @@ class Discovery:
                                     break
                                 visited.add(target)
                                 current = target
-                            updated = page.evaluate(SCAN)
-                            if before == (tuple(updated["media"]), tuple(i["url"] for i in updated["items"])):
+                            data = page.evaluate(SCAN)
+                            if before == (tuple(data["media"]), tuple(i["url"] for i in data["items"])):
                                 self.emit("log", level="warning", message="Pagination button produced no new items.")
                                 break
                             pages += 1

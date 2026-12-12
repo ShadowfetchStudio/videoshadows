@@ -46,11 +46,15 @@ class Timeline(QSlider):
         if self.maximum() <= 0:
             return
         painter = QPainter(self)
-        painter.setPen(QColor("#bfabff"))
-        for label, position in zip(("I", "O"), self.markers):
-            x = 10 + int((self.width() - 20) * position / max(1, self.maximum()))
+        span = max(1, self.maximum())
+        x_in = 10 + int((self.width() - 20) * self.markers[0] / span)
+        x_out = 10 + int((self.width() - 20) * self.markers[1] / span)
+        if x_out > x_in:
+            painter.fillRect(x_in, 2, x_out - x_in, self.height() - 4, QColor(10, 132, 255, 42))
+        painter.setPen(QColor("#0A84FF"))
+        for label, x in zip(("I", "O"), (x_in, x_out)):
             painter.drawLine(x, 0, x, self.height())
-            painter.drawText(max(0, min(x + 2, self.width() - 12)), 11, label)
+            painter.drawText(max(0, min(x + 3, self.width() - 12)), 11, label)
         painter.end()
 
 
@@ -64,7 +68,9 @@ class MediaDialog(QDialog):
         self.pending_seek = int(position * 1000)
         self.loaded = False
         layout = QVBoxLayout(self)
-        title = QLabel(job["candidate"]["title"])
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(12)
+        title = QLabel(job["candidate"]["title"], objectName="pageTitle")
         title.setTextFormat(Qt.TextFormat.PlainText)
         title.setWordWrap(True)
         layout.addWidget(title)
@@ -105,7 +111,8 @@ class MediaDialog(QDialog):
             markers.addWidget(spin)
             spin.valueChanged.connect(self.markers_changed)
         left_layout.addLayout(markers)
-        self.clip_button = self._btn("Export marked clip…", self.export_clip, left_layout)
+        self.clip_button = self._btn("Export Marked Clip…", self.export_clip, left_layout)
+        self.clip_button.setObjectName("primary")
         split.addWidget(left)
         right = QWidget()
         right_layout = QVBoxLayout(right)
@@ -143,7 +150,8 @@ class MediaDialog(QDialog):
             self.allow_download,
         ):
             right_layout.addWidget(w)
-        self.transcribe_button = self._btn("Transcribe locally", self.transcribe, right_layout)
+        self.transcribe_button = self._btn("Transcribe Locally", self.transcribe, right_layout)
+        self.transcribe_button.setObjectName("primary")
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("Find words in this transcript…")
         self.filter.textChanged.connect(self.load_transcript)

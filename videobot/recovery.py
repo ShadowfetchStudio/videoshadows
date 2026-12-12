@@ -10,14 +10,8 @@ from pathlib import Path
 
 from .library import verify
 from .models import Candidate, Options
-from .runtime import walk_manifests
+from .runtime import read_safe_json as _read_safe_json, walk_manifests
 from .storage import output_identity
-
-
-def _read_safe_json(path: Path, max_bytes: int, error: str):
-    if path.is_symlink() or path.stat().st_size > max_bytes:
-        raise ValueError(error)
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def import_bundles(store, root, cancel, emit):

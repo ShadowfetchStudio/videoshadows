@@ -1,27 +1,35 @@
 """VideoBot desktop: inspect, select, queue, recover."""
 
-import json
-import shutil
-import os
-import time
-import sys
-from dataclasses import asdict
-from pathlib import Path
-
 from collections import OrderedDict
-from PySide6.QtCore import Qt, QSignalBlocker, QTimer, QUrl, QDateTime
-from shiboken6 import delete
-from PySide6.QtGui import QDesktopServices, QImageReader, QPixmap, QIcon, QShortcut, QKeySequence
+from dataclasses import asdict
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import time
+
+from PySide6.QtCore import QDateTime, QSignalBlocker, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QColor,
+    QDesktopServices,
+    QFont,
+    QIcon,
+    QImageReader,
+    QKeySequence,
+    QPalette,
+    QPixmap,
+    QShortcut,
+)
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QDateTimeEdit,
     QDialog,
     QDialogButtonBox,
-    QSystemTrayIcon,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -38,18 +46,20 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSpinBox,
-    QTabWidget,
+    QStackedWidget,
+    QSystemTrayIcon,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import delete
 
 from . import __version__
 from .engine import default_profiles
+from .library import export_library
 from .models import Candidate, Options
 from .runtime import configure_tool_path, public_data, redact
-from .library import export_library
 from .storage import Store
 from .table import StableTable
 from .worker import TaskWorker
@@ -57,48 +67,243 @@ from .worker import TaskWorker
 
 def _build_style(p):
     return f"""
-QWidget {{ background:{p["bg"]}; color:{p["fg"]}; font-size:13px; }}
-QMainWindow, QScrollArea {{ background:{p["bg"]}; border:0; }}
-QFrame#quickBar, QFrame#previewCard {{ background:{p["card"]}; border:1px solid {p["border"]}; border-radius:10px; }}
-QFrame#quickBar QLabel, QFrame#previewCard QLabel {{ background:transparent; }}
-QGroupBox {{ background:{p["card"]}; border:1px solid {p["border"]}; border-radius:10px; margin-top:12px; padding:14px 10px 10px; font-weight:600; }}
-QGroupBox::title {{ subcontrol-origin:margin; left:12px; padding:0 6px; color:{p["title"]}; }}
-QPushButton {{ background:{p["btn"]}; color:{p["fg"]}; border:1px solid {p["btn_b"]}; border-radius:7px; padding:7px 13px; font-weight:500; }}
-QPushButton:hover {{ background:{p["btn_h"]}; border-color:{p["btn_hb"]}; }}
-QPushButton:pressed {{ background:{p["btn_p"]}; }}
-QPushButton:disabled {{ color:{p["dis_fg"]}; background:{p["dis_bg"]}; border-color:{p["dis_b"]}; }}
-QPushButton#primary {{ background:{p["pri"]}; color:#ffffff; border-color:{p["pri_b"]}; font-weight:600; }}
-QPushButton#primary:hover {{ background:{p["pri_h"]}; border-color:{p["pri_hb"]}; }}
-QPushButton#primary:disabled {{ background:{p["pri_d"]}; color:{p["pri_dfg"]}; border-color:{p["pri_db"]}; }}
-QPushButton#accent {{ background:{p["acc"]}; color:{p["acc_fg"]}; border-color:{p["acc_b"]}; font-weight:600; }}
-QPushButton#accent:hover {{ background:{p["acc_h"]}; border-color:{p["acc_hb"]}; }}
-QPushButton#accent:disabled {{ background:{p["acc_d"]}; color:{p["acc_dfg"]}; border-color:{p["acc_db"]}; }}
-QLineEdit,QPlainTextEdit,QSpinBox,QDoubleSpinBox,QComboBox,QTableWidget,QTableView,QTreeView {{ background:{p["inp"]}; color:{p["fg"]}; border:1px solid {p["inp_b"]}; border-radius:7px; padding:6px 8px; selection-background-color:{p["sel"]}; selection-color:{p["sel_fg"]}; }}
-QLineEdit:focus,QPlainTextEdit:focus,QComboBox:focus {{ border-color:{p["pri"]}; }}
-QHeaderView::section {{ background:{p["hdr"]}; color:{p["title"]}; padding:7px 8px; border:0; border-bottom:1px solid {p["border"]}; font-weight:600; }}
-QTableWidget::item,QTableView::item {{ padding:4px 6px; }}
-QProgressBar {{ background:{p["card"]}; border:1px solid {p["inp_b"]}; border-radius:6px; text-align:center; min-height:18px; }}
-QProgressBar::chunk {{ background:{p["pri"]}; border-radius:5px; }}
-QTabWidget::pane {{ border:1px solid {p["border"]}; border-radius:10px; background:{p["pane"]}; top:-1px; }}
-QTabBar::tab {{ padding:9px 18px; margin-right:4px; background:{p["tab"]}; color:{p["muted"]}; border:1px solid {p["border"]}; border-bottom:0; border-top-left-radius:8px; border-top-right-radius:8px; font-weight:500; }}
-QTabBar::tab:selected {{ background:{p["tab_s"]}; color:{p["tab_sfg"]}; border-color:{p["pri"]}; font-weight:600; }}
-QTabBar::tab:hover:!selected {{ background:{p["tab_h"]}; color:{p["fg"]}; }}
-QCheckBox::indicator {{ width:16px; height:16px; border:1px solid {p["chk_b"]}; border-radius:4px; background:{p["inp"]}; }}
-QCheckBox::indicator:checked {{ background:{p["pri"]}; border:2px solid {p["chk_c"]}; }}
-QLabel#muted {{ color:{p["muted"]}; }}
-QLabel#pill {{ background:{p["pill"]}; color:{p["pill_fg"]}; border:1px solid {p["btn_b"]}; border-radius:11px; padding:3px 10px; font-size:12px; }}
-QLabel#thumbBox {{ background:{p["thumb"]}; border:1px solid {p["border"]}; border-radius:7px; color:{p["muted"]}; }}
-QScrollBar:vertical {{ background:transparent; width:8px; margin:2px; }}
-QScrollBar::handle:vertical {{ background:{p["scr"]}; border-radius:4px; min-height:24px; }}
-QScrollBar::handle:vertical:hover {{ background:{p["scr_h"]}; }}
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height:0; }}
+QWidget {{
+    background: {p["bg"]};
+    color: {p["fg"]};
+    font-family: ".AppleSystemUIFont", "SF Pro Text", "Helvetica Neue", sans-serif;
+    font-size: 13px;
+}}
+QMainWindow, QScrollArea, QStackedWidget {{ background: {p["bg"]}; border: 0; }}
+QLabel, QCheckBox {{ background: transparent; }}
+QFrame#sidebar {{
+    background: {p["side"]};
+    border: 0;
+    border-right: 1px solid {p["sep"]};
+}}
+QFrame#sidebar QWidget {{ background: transparent; }}
+QLabel#brandTitle {{
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: {p["fg"]};
+}}
+QLabel#versionPill {{
+    background: {p["pill"]};
+    color: {p["muted"]};
+    border-radius: 9px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}}
+QLabel#pageTitle {{
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: {p["fg"]};
+}}
+QLabel#sectionCaption {{
+    font-size: 11px;
+    font-weight: 600;
+    color: {p["muted"]};
+    letter-spacing: 0.4px;
+}}
+QLabel#muted {{ color: {p["muted"]}; }}
+QLabel#emptyTitle {{ font-size: 15px; font-weight: 600; color: {p["fg"]}; }}
+QLabel#rowTitle {{ font-size: 13px; font-weight: 600; color: {p["fg"]}; }}
+QLabel#rowSub {{ font-size: 12px; color: {p["muted"]}; }}
+QLabel#statusBadge {{
+    border-radius: 9px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+}}
+QLabel#statusBadge[kind="queued"] {{ background: {p["b_q_bg"]}; color: {p["b_q_fg"]}; }}
+QLabel#statusBadge[kind="running"] {{ background: {p["b_r_bg"]}; color: {p["b_r_fg"]}; }}
+QLabel#statusBadge[kind="completed"] {{ background: {p["b_ok_bg"]}; color: {p["b_ok_fg"]}; }}
+QLabel#statusBadge[kind="failed"] {{ background: {p["b_err_bg"]}; color: {p["b_err_fg"]}; }}
+QLabel#statusBadge[kind="cancelled"] {{ background: {p["pill"]}; color: {p["muted"]}; }}
+QLabel#statusBadge[kind="project"] {{ background: {p["b_r_bg"]}; color: {p["b_r_fg"]}; }}
+QPushButton#navBtn {{
+    background: transparent;
+    color: {p["fg"]};
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 11px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+}}
+QPushButton#navBtn:hover {{ background: {p["nav_h"]}; }}
+QPushButton#navBtn[active="true"] {{
+    background: {p["pri"]};
+    color: #ffffff;
+    font-weight: 600;
+}}
+QPushButton#statusPill {{
+    background: {p["card"]};
+    color: {p["fg"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 9px;
+    padding: 7px 10px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+}}
+QPushButton#statusPill:hover {{ background: {p["btn_h"]}; }}
+QPushButton#linkBtn {{
+    background: transparent;
+    color: {p["muted"]};
+    border: 0;
+    padding: 4px 10px;
+    text-align: left;
+    font-size: 12px;
+}}
+QPushButton#linkBtn:hover {{ color: {p["fg"]}; }}
+QFrame#quickBar, QFrame#previewCard, QFrame#editBanner {{
+    background: {p["card"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 12px;
+}}
+QFrame#editBanner {{
+    background: {p["b_r_bg"]};
+    border: 1px solid {p["pri"]};
+}}
+QFrame#statusStrip {{
+    background: {p["side"]};
+    border: 0;
+    border-top: 1px solid {p["sep"]};
+}}
+QFrame#statusStrip QWidget {{ background: transparent; }}
+QFrame#listRow {{
+    background: {p["card"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 10px;
+}}
+QFrame#listRow:hover {{ border-color: {p["inp_h"]}; }}
+QFrame#listRow[selected="true"] {{
+    background: {p["sel_bg"]};
+    border: 1px solid {p["pri"]};
+}}
+QWidget#listCanvas, QWidget#emptyState {{ background: transparent; }}
+QScrollArea#listScroll {{ background: transparent; border: 0; }}
+QGroupBox {{
+    background: {p["card"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 12px;
+    margin-top: 18px;
+    padding: 16px 14px 14px;
+    font-weight: 600;
+    font-size: 13px;
+}}
+QGroupBox::title {{
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+    color: {p["muted"]};
+    font-size: 12px;
+    font-weight: 600;
+}}
+QPushButton {{
+    background: {p["btn"]};
+    color: {p["fg"]};
+    border: 1px solid {p["btn_b"]};
+    border-radius: 8px;
+    padding: 6px 13px;
+    font-weight: 500;
+}}
+QPushButton:hover {{ background: {p["btn_h"]}; border-color: {p["inp_h"]}; }}
+QPushButton:pressed {{ background: {p["btn_p"]}; }}
+QPushButton:disabled {{ color: {p["dis_fg"]}; background: {p["dis_bg"]}; border-color: {p["dis_b"]}; }}
+QPushButton#primary {{
+    background: {p["pri"]};
+    color: #ffffff;
+    border: 1px solid {p["pri"]};
+    font-weight: 600;
+}}
+QPushButton#primary:hover {{ background: {p["pri_h"]}; border-color: {p["pri_h"]}; }}
+QPushButton#primary:pressed {{ background: {p["pri_p"]}; }}
+QPushButton#primary:disabled {{ background: {p["pri_d"]}; color: {p["pri_dfg"]}; border-color: {p["pri_d"]}; }}
+QPushButton#accent {{
+    background: {p["acc"]};
+    color: {p["acc_fg"]};
+    border: 1px solid {p["acc_b"]};
+    font-weight: 600;
+}}
+QPushButton#accent:hover {{ background: {p["acc_h"]}; }}
+QPushButton#accent:disabled {{ background: {p["dis_bg"]}; color: {p["dis_fg"]}; border-color: {p["dis_b"]}; }}
+QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox, QDateTimeEdit {{
+    background: {p["inp"]};
+    color: {p["fg"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 8px;
+    padding: 6px 10px;
+    selection-background-color: {p["pri"]};
+    selection-color: #ffffff;
+}}
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
+    border: 1.5px solid {p["pri"]};
+}}
+QTableWidget, QListWidget {{
+    background: {p["card"]};
+    alternate-background-color: {p["alt"]};
+    color: {p["fg"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 10px;
+    outline: 0;
+    selection-background-color: {p["sel_bg"]};
+    selection-color: {p["fg"]};
+}}
+QHeaderView::section {{
+    background: {p["hdr"]};
+    color: {p["muted"]};
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 1px solid {p["sep"]};
+    font-size: 12px;
+    font-weight: 600;
+}}
+QTableWidget::item {{ padding: 6px 8px; border-bottom: 1px solid {p["row_sep"]}; }}
+QTableWidget::item:selected {{ background: {p["sel_bg"]}; color: {p["fg"]}; }}
+QProgressBar {{
+    background: {p["pill"]};
+    border: 0;
+    border-radius: 3px;
+    min-height: 6px;
+    max-height: 6px;
+    text-align: center;
+}}
+QProgressBar::chunk {{ background: {p["pri"]}; border-radius: 3px; }}
+QCheckBox::indicator {{
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid {p["chk_b"]};
+    border-radius: 5px;
+    background: {p["inp"]};
+}}
+QCheckBox::indicator:checked {{
+    background: {p["pri"]};
+    border-color: {p["pri"]};
+}}
+QLabel#thumbBox {{
+    background: {p["side"]};
+    border: 1px solid {p["sep"]};
+    border-radius: 8px;
+    color: {p["muted"]};
+    font-size: 12px;
+}}
+QScrollBar:vertical {{ background: transparent; width: 8px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {p["scr"]}; border-radius: 4px; min-height: 28px; }}
+QScrollBar::handle:vertical:hover {{ background: {p["scr_h"]}; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 """
 
 
 _PALETTE_KEYS = (
-    "bg fg card border title btn btn_b btn_h btn_hb btn_p dis_fg dis_bg dis_b "
-    "pri pri_b pri_h pri_hb pri_d pri_dfg pri_db acc acc_fg acc_b acc_h acc_hb acc_d acc_dfg acc_db "
-    "inp inp_b sel sel_fg hdr pane tab tab_s tab_sfg tab_h chk_b chk_c muted pill pill_fg thumb scr scr_h"
+    "bg side card sep row_sep fg muted pill nav_h "
+    "btn btn_b btn_h btn_p inp inp_h alt hdr sel_bg "
+    "dis_fg dis_bg dis_b pri pri_h pri_p pri_d pri_dfg "
+    "acc acc_fg acc_b acc_h chk_b scr scr_h "
+    "b_q_bg b_q_fg b_r_bg b_r_fg b_ok_bg b_ok_fg b_err_bg b_err_fg"
 ).split()
 
 
@@ -107,24 +312,61 @@ def _palette(vals):
 
 
 STYLE = _palette(
-    "#0d1018 #e6ecf7 #141926 #263047 #b8c4db #1e2638 #33405e #29344d #4b5d85 #182030 #67728a #141824 #222a3d "
-    "#7c5cff #967cff #8d71ff #aa95ff #272140 #7f87a0 #352f52 #1b3832 #9df2d5 #2d6a5c #234a41 #3d8a78 #141d1c #5a706b #22302d "
-    "#121723 #28334d #4c3c82 #ffffff #182032 #101420 #151b2a #1d2438 #ffffff #1a2234 #6b7a99 #c9bcff #9aa7c0 #172033 #b9c7e2 #0d1018 #2e3a56 #44557c"
+    "#1C1C1E #232326 #28282B #38383A #2F2F32 #F5F5F7 #98989D #323236 #2F2F33 "
+    "#323236 #444448 #3D3D42 #2A2A2E #1F1F22 #545458 #2C2C2F #232326 #152A44 "
+    "#636366 #262629 #323236 #0A84FF #2997FF #0071E3 #1E334D #7088A8 "
+    "#163526 #32D74B #22543B #1D4531 #5A5A5E #48484A #636366 "
+    "#3A2B14 #FFD60A #152A44 #64D2FF #163526 #30D158 #3D1A1C #FF6961"
 )
+
 LIGHT_STYLE = _palette(
-    "#f4f6fb #151e30 #ffffff #d5dceb #4b5a78 #eef1f8 #cbd4e6 #e2e7f4 #aebbd6 #d7dfef #94a0b8 #f2f4f9 #e0e5f0 "
-    "#6344e8 #5335d4 #7356f0 #6344e8 #c6bcf0 #f4f2fc #c6bcf0 #e6f6f0 #0f6b50 #9fdac5 #d4efe5 #7dcab0 #edf5f2 #8aaea1 #d7e8e2 "
-    "#ffffff #cbd4e6 #d8d0fb #151e30 #eef1f8 #ffffff #e9edf6 #ffffff #151e30 #dfe6f5 #9aa8c4 #c6bcf0 #5b6985 #eef1f8 #33415e #f0f3f9 #c2cde2 #9aa8c4"
+    "#F5F5F7 #ECECEF #FFFFFF #DCDCE0 #EFEFF2 #1D1D1F #6E6E73 #E5E5EA #E1E1E6 "
+    "#FFFFFF #D2D2D7 #F2F2F7 #E5E5EA #FFFFFF #AEAEB2 #FAFAFC #F5F5F7 #E8F2FF "
+    "#AEAEB2 #F2F2F7 #E5E5EA #007AFF #0071EB #0062CC #B5D6FF #FFFFFF "
+    "#E9F8EE #1B7A37 #B7E4C7 #DCF3E4 #C7C7CC #C7C7CC #AEAEB2 "
+    "#FFF4E5 #B25000 #E8F2FF #0066CC #E9F8EE #1B7A37 #FFECEE #C91C22"
 )
 
 
 def _format_duration(seconds):
     if not seconds:
-        return "Unknown"
+        return "—"
     total = int(round(seconds))
     h, rem = divmod(total, 3600)
     m, s = divmod(rem, 60)
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+class _NavStack(QStackedWidget):
+    """QStackedWidget with QTabWidget-compatible helpers for sidebar navigation."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._nav_buttons: list[QPushButton] = []
+        self._base_titles: list[str] = []
+        self.currentChanged.connect(self._sync_nav)
+
+    def bind_nav(self, button: QPushButton, base_title: str):
+        idx = len(self._nav_buttons)
+        self._nav_buttons.append(button)
+        self._base_titles.append(base_title)
+        button.clicked.connect(lambda _=False, i=idx: self.setCurrentIndex(i))
+        self._sync_nav(self.currentIndex())
+
+    def addTab(self, widget, label):
+        return self.addWidget(widget)
+
+    def setTabText(self, index: int, text: str):
+        if 0 <= index < len(self._nav_buttons):
+            self._nav_buttons[index].setText(text)
+
+    def _sync_nav(self, index: int):
+        for i, btn in enumerate(self._nav_buttons):
+            active = "true" if i == index else "false"
+            if btn.property("active") != active:
+                btn.setProperty("active", active)
+                btn.style().unpolish(btn)
+                btn.style().polish(btn)
 
 
 class MainWindow(QMainWindow):
@@ -132,11 +374,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle(f"VideoBot {__version__}")
         self.setWindowIcon(QIcon(str(Path(__file__).parent / "assets/videobot.svg")))
-        self.setMinimumSize(840, 620)
+        self.setFont(QFont(".AppleSystemUIFont", 13))
+        self.setMinimumSize(880, 620)
         self._store_closed = self.closing = False
         self.store = Store(db_path)
         self.store.recover()
-        self.worker = self._thumbnail_reply = self._tools_cache = self._jobs_fp = self.editing_job = (
+        self.worker = self._thumbnail_reply = self._tools_cache = self._jobs_fp = self._db_fp = self.editing_job = (
             self.last_report
         ) = None
         self.action_buttons, self.candidates, self.checked_rows = {}, [], set()
@@ -149,7 +392,7 @@ class MainWindow(QMainWindow):
             self.store.set_setting("profiles", default_profiles())
         self._refresh_profiles()
         self.refresh_jobs()
-        self.theme.setCurrentText(self.store.setting("theme", "Dark"))
+        self.theme.setCurrentText(self.store.setting("theme", "System"))
         self.apply_theme()
         self.tool_path.setText(self.store.setting("tool_path", ""))
         self.set_tool_path()
@@ -169,9 +412,9 @@ class MainWindow(QMainWindow):
         ]
         for seq, cb in shortcuts:
             QShortcut(QKeySequence(seq), self).activated.connect(cb)
-        self.status.setText("Ready.")
+        self.status.setText("Ready")
         self.setAcceptDrops(True)
-        size = self.store.setting("window_size", [1100, 760])
+        size = self.store.setting("window_size", [1120, 740])
         area = self.screen().availableGeometry()
         self.resize(min(size[0], area.width() - 40), min(size[1], area.height() - 60))
 
@@ -197,8 +440,9 @@ class MainWindow(QMainWindow):
             edit.setMaxLength(max_len)
         return edit
 
-    def _hbox(self, *widgets, stretch=False):
+    def _hbox(self, *widgets, stretch=False, spacing=8):
         row = QHBoxLayout()
+        row.setSpacing(spacing)
         for w in widgets:
             row.addWidget(w)
         if stretch:
@@ -217,6 +461,7 @@ class MainWindow(QMainWindow):
 
     def _scroll(self, widget, min_w=0, no_hbar=False):
         area = QScrollArea(widgetResizable=True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
         if min_w:
             area.setMinimumWidth(min_w)
         if no_hbar:
@@ -227,6 +472,8 @@ class MainWindow(QMainWindow):
     def _form_group(self, title, rows):
         group = QGroupBox(title)
         form = QFormLayout(group)
+        form.setVerticalSpacing(10)
+        form.setHorizontalSpacing(14)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         for row in rows:
@@ -240,8 +487,10 @@ class MainWindow(QMainWindow):
                 form.addRow(row)
         return group
 
-    def _buttons(self, *items, stretch=False):
-        return self._hbox(*(self.button(*x) if isinstance(x, tuple) else x for x in items), stretch=stretch)
+    def _buttons(self, *items, stretch=False, spacing=8):
+        return self._hbox(
+            *(self.button(*x) if isinstance(x, tuple) else x for x in items), stretch=stretch, spacing=spacing
+        )
 
     def _exec_dialog(self, dialog):
         res = dialog.exec()
@@ -265,82 +514,105 @@ class MainWindow(QMainWindow):
         search = self._line(placeholder)
         search.setClearButtonEnabled(True)
         search.textChanged.connect(self.refresh_jobs)
-        summary = self._label(wrap=True)
+        summary = self._label(muted=True, wrap=True)
         table = StableTable(len(headers))
         table.setHorizontalHeaderLabels(headers)
         table.selectionModel().selectionChanged.connect(self.update_actions)
         return search, summary, table
 
     def _build(self):
-        body = QWidget()
-        layout = QVBoxLayout(body)
-        layout.setContentsMargins(18, 14, 18, 14)
-        layout.setSpacing(10)
-        title = self._label("VideoBot")
-        title.setStyleSheet("font-size:24px;font-weight:700;letter-spacing:-0.3px;")
-        self.readiness = self._label(obj="pill")
-        header = self._buttons(
-            title,
-            self._label("Workflow Studio", muted=True),
-            stretch=True,
+        shell = QWidget()
+        root = QHBoxLayout(shell)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # Left macOS Sidebar
+        sidebar = QFrame(objectName="sidebar")
+        sidebar.setFixedWidth(212)
+        sb = QVBoxLayout(sidebar)
+        sb.setContentsMargins(14, 18, 14, 14)
+        sb.setSpacing(6)
+
+        brand_row = QHBoxLayout()
+        brand_row.setSpacing(8)
+        brand_row.addWidget(self._label("VideoBot", obj="brandTitle"))
+        brand_row.addWidget(self._label(__version__.rsplit(".", 1)[0], obj="versionPill"))
+        brand_row.addStretch()
+        sb.addLayout(brand_row)
+        sb.addSpacing(12)
+
+        self.tabs = _NavStack()
+        for label in ("Add Sources", "Queue", "Library", "Settings"):
+            nav_btn = QPushButton(label, objectName="navBtn")
+            nav_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.tabs.bind_nav(nav_btn, label)
+            sb.addWidget(nav_btn)
+
+        sb.addStretch()
+
+        self.readiness = QPushButton("Checking tools…", objectName="statusPill")
+        self.readiness.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.readiness.setToolTip("Click to run full media tool & browser diagnostics")
+        self.readiness.clicked.connect(self.show_diagnostics)
+        self.action_buttons.setdefault("show_diagnostics", []).append(self.readiness)
+        sb.addWidget(self.readiness)
+
+        help_btn = QPushButton("Documentation && Help", objectName="linkBtn")
+        help_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        help_btn.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl("https://github.com/ShadowfetchStudio/videobot#readme"))
         )
-        header.setSpacing(10)
-        for item in (
-            self.readiness,
-            ("Check tools", self.show_diagnostics),
-            ("Settings", lambda: self.tabs.setCurrentIndex(3)),
-            ("Help", lambda: QDesktopServices.openUrl(QUrl("https://github.com/ShadowfetchStudio/videobot#readme"))),
-        ):
-            header.addWidget(self.button(*item) if isinstance(item, tuple) else item)
-        layout.addLayout(header)
-        left = QWidget()
-        left_layout = QVBoxLayout(left)
-        left_layout.setContentsMargins(0, 0, 0, 0)
-        self.tabs = QTabWidget()
+        sb.addWidget(help_btn)
+        root.addWidget(sidebar)
+
+        # Right Main Content + Slim Footer
+        main_pane = QWidget(objectName="mainPane")
+        main_layout = QVBoxLayout(main_pane)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+
+        # --- Page 0: Add Sources ---
         discover = QWidget()
         d = QVBoxLayout(discover)
-        d.setContentsMargins(14, 12, 14, 12)
-        d.setSpacing(10)
+        d.setContentsMargins(24, 20, 24, 16)
+        d.setSpacing(12)
 
-        # Inline Quick-Workflow Bar: pick profile, folder, or open full settings without leaving Tab 1.
-        quick_bar = QFrame(objectName="quickBar")
-        qb = QHBoxLayout(quick_bar)
-        qb.setContentsMargins(10, 8, 10, 8)
-        qb.setSpacing(8)
+        add_hdr = QHBoxLayout()
+        add_hdr.setSpacing(10)
+        add_hdr.addWidget(self._label("Add Sources", obj="pageTitle"))
+        add_hdr.addStretch()
         self.quick_profile = QComboBox(
-            accessibleName="Quick output profile", placeholderText="Choose preset…", minimumWidth=145
+            accessibleName="Quick output profile", placeholderText="Preset…", minimumWidth=150
         )
         self.quick_profile.activated.connect(self.apply_quick_profile)
+        add_hdr.addWidget(self.quick_profile)
+        add_hdr.addWidget(self.button("Folder…", self.browse_destination))
+        add_hdr.addWidget(self.button("Options", lambda: self.tabs.setCurrentIndex(3)))
+        d.addLayout(add_hdr)
+
         self.output_summary = self._label(muted=True)
-        for w, s in (
-            (QLabel("Preset:"), 0),
-            (self.quick_profile, 0),
-            (self.output_summary, 1),
-            (self.button("Folder…", self.browse_destination), 0),
-            (self.button("All options…", lambda: self.tabs.setCurrentIndex(3)), 0),
-        ):
-            qb.addWidget(w, s)
-        d.addWidget(quick_bar)
+        d.addWidget(self.output_summary)
 
         self.urls = QPlainTextEdit(
-            placeholderText="Paste or drop video, playlist, channel, or gallery URLs — one per line", maximumHeight=82
+            placeholderText="Paste or drop video, playlist, channel, or gallery URLs — one per line",
+            maximumHeight=78,
         )
         d.addWidget(self.urls)
+
         self.inspect_btn = self.button("Inspect URLs", self.inspect, True)
         self.quick_dl_btn = self.button("Quick Download", self.quick_download, accent=True)
         self.quick_dl_btn.setToolTip("Inspect, queue, and download immediately using the active preset")
-        self.retry_urls_btn = self.button("Review failed URLs", self.retry_inspection)
+        self.retry_urls_btn = self.button("Review Failed", self.retry_inspection)
         self.checked_count = self._label(muted=True)
         toolbar = self._buttons(
             self.inspect_btn,
             self.quick_dl_btn,
             ("Paste", self.paste_urls),
-            ("Import file", self.import_urls),
+            ("Import…", self.import_urls),
             ("Clear", self.urls.clear),
             self.retry_urls_btn,
             stretch=True,
         )
-        toolbar.setSpacing(8)
         for w in (
             self.checked_count,
             self.button("All", lambda: self.select_all(True)),
@@ -348,10 +620,15 @@ class MainWindow(QMainWindow):
         ):
             toolbar.addWidget(w)
         d.addLayout(toolbar)
+
         self.preview = QTableWidget(0, 5)
-        self.preview.setHorizontalHeaderLabels(["Save", "Title / source", "Duration", "Available formats", "Creator"])
+        self.preview.setHorizontalHeaderLabels(["Save", "Title / Source", "Duration", "Formats", "Creator"])
+        self.preview.verticalHeader().setVisible(False)
+        self.preview.setShowGrid(False)
+        self.preview.setAlternatingRowColors(True)
+        self.preview.verticalHeader().setDefaultSectionSize(34)
         self.preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for col, width in ((0, 55), (2, 75), (3, 145), (4, 120)):
+        for col, width in ((0, 52), (2, 76), (3, 150), (4, 130)):
             self.preview.setColumnWidth(col, width)
         self.preview.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.preview.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -361,112 +638,158 @@ class MainWindow(QMainWindow):
 
         preview_card = QFrame(objectName="previewCard")
         detail = QHBoxLayout(preview_card)
-        detail.setContentsMargins(10, 8, 10, 8)
-        detail.setSpacing(12)
-        self.thumb = self._label("Thumbnail", obj="thumbBox")
-        self.thumb.setFixedSize(160, 90)
+        detail.setContentsMargins(12, 10, 12, 10)
+        detail.setSpacing(14)
+        self.thumb = self._label("Preview", obj="thumbBox")
+        self.thumb.setFixedSize(144, 81)
         self.thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.details = self._label(
-            "Inspect URLs to preview & select items, or use Quick Download for one-step capture.", wrap=True, plain=True
+            "Paste links above to inspect and choose formats, or use Quick Download for one-step capture.",
+            wrap=True,
+            plain=True,
         )
         detail.addWidget(self.thumb)
         detail.addWidget(self.details, 1)
         action_col = QVBoxLayout(spacing=6)
-        self.download_btn = self.button("Download selected", self.download_selected, True)
-        self.queue_btn = self.button("Queue for later", self.queue_selected)
+        self.download_btn = self.button("Download Selected", self.download_selected, True)
+        self.queue_btn = self.button("Queue for Later", self.queue_selected)
         action_col.addWidget(self.download_btn)
         action_col.addWidget(self.queue_btn)
         action_col.addStretch()
         detail.addLayout(action_col)
         d.addWidget(preview_card)
         self.urls.textChanged.connect(self.update_actions)
-        self.tabs.addTab(discover, "1  Add sources")
+        self.tabs.addTab(discover, "Add Sources")
+
+        # --- Page 1: Queue ---
         queue = QWidget()
         q = QVBoxLayout(queue)
+        q.setContentsMargins(24, 20, 24, 16)
+        q.setSpacing(12)
         self.search, self.queue_summary, self.jobs = self._search_table(
-            "Search title, source, project, tags or error…",
+            "Search queue…",
             ["Title", "Status", "Tries", "Output / error", "ID", "Priority", "Scheduled"],
+        )
+        self.jobs.set_empty_state(
+            "Your queue is clear",
+            "Add URLs from Add Sources to inspect and queue downloads.",
         )
         self.status_filter = self._combo(
             ["All active", "queued", "running", "failed", "cancelled", "completed", "Removed"]
         )
         self.status_filter.currentTextChanged.connect(self.refresh_jobs)
-        filters = QHBoxLayout()
-        filters.addWidget(self.search, 1)
-        filters.addWidget(self.status_filter)
-        q.addLayout(filters)
+        q_hdr = QHBoxLayout()
+        q_hdr.setSpacing(10)
+        q_hdr.addWidget(self._label("Queue", obj="pageTitle"))
+        q_hdr.addStretch()
+        self.search.setMinimumWidth(220)
+        q_hdr.addWidget(self.search)
+        q_hdr.addWidget(self.status_filter)
+        q.addLayout(q_hdr)
         q.addWidget(self.queue_summary)
-        q.addWidget(self.jobs)
-        self.run_btn = self.button("Run queue", self.run_queue, True)
+        q.addWidget(self.jobs, 1)
+
+        self.run_btn = self.button("Run Queue", self.run_queue, True)
         q.addLayout(
             self._buttons(
                 self.run_btn,
-                ("Retry selected", self.retry_selected),
-                ("Run selected", self.run_selected),
-                ("Edit settings", self.edit_selected),
-                ("Remove records", self.remove_selected),
-                ("Undo remove", self.undo_remove),
-            )
-        )
-        self.auto_run = QCheckBox("Auto-run due jobs (app must stay open)")
-        q.addLayout(
-            self._buttons(
-                ("Priority / schedule", self.organize_selected),
-                ("Restore selected", self.restore_selected),
-                self.auto_run,
-                ("Clean partials", self.clean_partials),
+                ("Run Selected", self.run_selected),
+                ("Retry", self.retry_selected),
+                ("Edit…", self.edit_selected),
+                ("Schedule…", self.organize_selected),
+                ("Remove", self.remove_selected),
+                ("Undo", self.undo_remove),
                 stretch=True,
             )
         )
-        self.tabs.addTab(queue, "2  Queue")
+        self.auto_run = QCheckBox("Auto-run due jobs while open")
+        q.addLayout(
+            self._buttons(
+                self.auto_run,
+                ("Restore Selected", self.restore_selected),
+                ("Clean Partials…", self.clean_partials),
+                stretch=True,
+            )
+        )
+        self.tabs.addTab(queue, "Queue")
+
+        # --- Page 2: Library ---
         library = QWidget()
         lib = QVBoxLayout(library)
+        lib.setContentsMargins(24, 20, 24, 16)
+        lib.setSpacing(12)
         self.library_search, self.library_summary, self.library = self._search_table(
-            "Find saved media by title, project or tags…", ["Title", "Project", "Tags", "Folder", "ID"]
+            "Search library…", ["Title", "Project", "Tags", "Folder", "ID"]
+        )
+        self.library.set_empty_state(
+            "No saved media yet",
+            "Completed downloads appear here with their checksums, metadata, and transcripts.",
         )
         self.library.doubleClicked.connect(lambda *_: self.play_selected())
-        for w in (self.library_search, self.library_summary, self.library):
-            lib.addWidget(w)
+        lib_hdr = QHBoxLayout()
+        lib_hdr.setSpacing(10)
+        lib_hdr.addWidget(self._label("Library", obj="pageTitle"))
+        lib_hdr.addStretch()
+        self.library_search.setMinimumWidth(220)
+        lib_hdr.addWidget(self.library_search)
+        lib_hdr.addWidget(self.button("Search Transcripts…", self.search_transcripts))
+        lib.addLayout(lib_hdr)
+        lib.addWidget(self.library_summary)
+        lib.addWidget(self.library, 1)
         lib.addLayout(
             self._buttons(
-                ("Preview / clip / transcribe", self.play_selected, True),
-                ("Open folder", self.open_output),
-                ("Verify files", self.verify_selected),
-                ("Export JSON / CSV", self.export_manifest),
-            )
-        )
-        lib.addLayout(
-            self._buttons(
-                ("Copy path", self.copy_selected_path),
+                ("Preview && Clip", self.play_selected, True),
+                ("Open in Finder", self.open_output),
+                ("Copy Path", self.copy_selected_path),
                 ("Copy JSON", self.copy_selected_json),
-                ("Relink moved media…", self.relink_selected),
-                ("Search all transcripts…", self.search_transcripts),
-                ("Export collection…", self.export_collection),
+                ("Verify", self.verify_selected),
+                stretch=True,
             )
         )
-        self.tabs.addTab(library, "3  Library")
-        left_layout.addWidget(self.tabs)
-        self.status = self._label("Ready", wrap=True, plain=True)
-        self.status.setMaximumHeight(60)
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 100)
-        self.stop_btn = self.button("Stop / pause", self.stop)
-        self.stop_btn.setEnabled(False)
-        progress = self._hbox(self.progress, self.stop_btn)
-        self.log = QPlainTextEdit(readOnly=True, maximumBlockCount=1200, visible=False)
-        self.log.setMaximumHeight(110)
-        self.log_toggle = QCheckBox("Show activity log")
-        self.log_toggle.setMinimumHeight(30)
-        self.log_toggle.toggled.connect(self.log.setVisible)
+        lib.addLayout(
+            self._buttons(
+                ("Export JSON / CSV…", self.export_manifest),
+                ("Export Collection…", self.export_collection),
+                ("Relink Moved…", self.relink_selected),
+                stretch=True,
+            )
+        )
+        self.tabs.addTab(library, "Library")
+
+        # --- Page 3: Settings ---
+        settings_page = QWidget()
+        settings_outer = QVBoxLayout(settings_page)
+        settings_outer.setContentsMargins(24, 20, 24, 16)
+        settings_outer.setSpacing(12)
+
+        set_hdr = QHBoxLayout()
+        set_hdr.setSpacing(8)
+        set_hdr.addWidget(self._label("Settings", obj="pageTitle"))
+        set_hdr.addStretch()
+        self.profile = QComboBox(accessibleName="Output profile", placeholderText="Saved profiles", minimumWidth=160)
+        set_hdr.addWidget(self.profile)
+        for label, fn in (("Load", self.load_profile), ("Save", self.save_profile), ("Delete", self.delete_profile)):
+            set_hdr.addWidget(self.button(label, fn))
+        settings_outer.addLayout(set_hdr)
+
+        self.edit_banner = QFrame(objectName="editBanner", visible=False)
+        eb = QHBoxLayout(self.edit_banner)
+        eb.setContentsMargins(12, 8, 12, 8)
+        eb.addWidget(self._label("Editing settings for the selected queued job.", wrap=True), 1)
+        self.apply_edit_btn = self.button("Apply Changes", self.apply_job_edit, True)
+        self.apply_edit_btn.setVisible(False)
+        self.cancel_edit_btn = self.button("Cancel", self.cancel_job_edit)
+        self.cancel_edit_btn.setVisible(False)
+        eb.addWidget(self.apply_edit_btn)
+        eb.addWidget(self.cancel_edit_btn)
+        settings_outer.addWidget(self.edit_banner)
+
+        settings_cols = QHBoxLayout()
+        settings_cols.setSpacing(16)
         right = QWidget()
         r = QVBoxLayout(right)
-        r.setContentsMargins(5, 5, 5, 5)
-        profiles = QHBoxLayout()
-        self.profile = QComboBox(accessibleName="Output profile", placeholderText="Saved profiles")
-        profiles.addWidget(self.profile, 1)
-        for label, fn in (("Load", self.load_profile), ("Save", self.save_profile), ("Delete", self.delete_profile)):
-            profiles.addWidget(self.button(label, fn))
-        r.addLayout(profiles)
+        r.setContentsMargins(0, 0, 8, 0)
+        r.setSpacing(12)
         self.destination = QLineEdit()
         self.audio = QCheckBox("Audio only")
         self.audio.toggled.connect(lambda c: (self.quality.setEnabled(not c), self.container.setEnabled(not c)))
@@ -476,8 +799,7 @@ class MainWindow(QMainWindow):
             self._form_group(
                 "Output",
                 [
-                    QLabel("Destination folder"),
-                    self._hbox(self.destination, self.button("…", self.browse_destination)),
+                    ("Destination folder", self._hbox(self.destination, self.button("…", self.browse_destination))),
                     (
                         "quality",
                         "Max resolution",
@@ -489,9 +811,9 @@ class MainWindow(QMainWindow):
                     ("audio_bitrate", "Lossy bitrate (kbps)", self._combo(["64", "96", "128", "192", "256", "320"])),
                     ("project", "Project", self._line(max_len=120)),
                     ("tags", "Tags", self._line("research, interview, reference", max_len=500)),
-                    ("editing", "", QCheckBox("Editing-compatible H.264/AAC")),
+                    ("editing", "", QCheckBox("Editing-compatible H.264 / AAC")),
                     self._label(
-                        "Editing mode transcodes video: slower, with a new encoding. Each job gets its own folder and provenance manifest.",
+                        "Transcodes video to H.264/AAC for NLE compatibility. Every job gets its own folder and SHA-256 manifest.",
                         muted=True,
                         wrap=True,
                     ),
@@ -509,7 +831,7 @@ class MainWindow(QMainWindow):
         )
         r.addWidget(
             self._form_group(
-                "Limits",
+                "Limits && Safety",
                 [
                     ("pages", "Page budget", self._spin(1, 10000)),
                     ("items", "Item budget", self._spin(1, 100000)),
@@ -524,76 +846,99 @@ class MainWindow(QMainWindow):
         self.cookie_file = QLineEdit()
         r.addWidget(
             self._form_group(
-                "Authentication · this session only",
+                "Session Authentication",
                 [
                     (
                         "cookie_browser",
-                        "Use browser cookies",
+                        "Browser cookies",
                         self._combo(["", "chrome", "chromium", "firefox", "edge", "brave", "safari"]),
                     ),
-                    ("Or cookie file", self._hbox(self.cookie_file, self.button("…", self.browse_cookies))),
+                    ("Cookie file", self._hbox(self.cookie_file, self.button("…", self.browse_cookies))),
                     self._label(
-                        "Choose an account only when needed. Cookies are not saved in profiles or exported manifests. Browser access may prompt for OS permission.",
+                        "Session-only. Cookies are never saved in profiles or exported manifests.",
                         muted=True,
                         wrap=True,
                     ),
                 ],
             )
         )
-        self.apply_edit_btn = self.button("Apply changes to selected job", self.apply_job_edit, True)
-        self.apply_edit_btn.setVisible(False)
         r.addStretch()
-        settings_page = QWidget()
-        settings_layout = QHBoxLayout(settings_page)
-        settings_layout.addWidget(self._scroll(right, min_w=400, no_hbar=True), 2)
+        settings_cols.addWidget(self._scroll(right, min_w=380, no_hbar=True), 2)
+
         setup_widget = QWidget()
         setup = QVBoxLayout(setup_widget)
-        setup.setContentsMargins(12, 12, 12, 12)
-        self.cancel_edit_btn = self.button("Cancel job edit", self.cancel_job_edit)
-        self.cancel_edit_btn.setVisible(False)
+        setup.setContentsMargins(0, 0, 4, 0)
+        setup.setSpacing(12)
         self.tool_path = self._line("Optional folder containing ffmpeg / ffprobe")
         self.tool_path.setAccessibleName("Media tools folder")
         self.tool_path.editingFinished.connect(self.apply_tools_path)
-        self.theme = self._combo(["Dark", "Light", "System"])
+        self.theme = self._combo(["System", "Dark", "Light"])
         self.theme.currentTextChanged.connect(self.apply_theme)
-        self.notifications = QCheckBox("Notify when a queue run finishes")
+        self.notifications = QCheckBox("Notify when queue finishes")
         self.notifications.setChecked(self.store.setting("notifications", True))
-        setup_items = [
-            self._label(
-                "Output settings apply to newly queued items. Use Queue → Edit settings to change an existing idle job.",
-                wrap=True,
-            ),
-            self.apply_edit_btn,
-            self.cancel_edit_btn,
-            ("Check dependencies", self.show_diagnostics, True),
-            ("Export support report", self.export_support),
-            ("Back up queue && profiles", self.backup_queue),
-            ("Recovery / import bundles", self.recovery_center),
-            ("Background queue…", self.background_settings),
-            ("Watched sources…", self.watched_sources),
-            QLabel("Media tools folder"),
-            self.tool_path,
-            ("Choose tools folder", self.choose_tools),
-            QLabel("Appearance"),
-            self.theme,
-            self.notifications,
-            (
-                "Check releases",
-                lambda: QDesktopServices.openUrl(QUrl("https://github.com/ShadowfetchStudio/videobot/releases/latest")),
-            ),
-        ]
-        for item in setup_items:
-            setup.addWidget(self.button(*item) if isinstance(item, tuple) else item)
+
+        setup.addWidget(
+            self._form_group(
+                "Appearance",
+                [
+                    ("Theme", self.theme),
+                    self.notifications,
+                ],
+            )
+        )
+        setup.addWidget(
+            self._form_group(
+                "System && Maintenance",
+                [
+                    ("Tools folder", self._hbox(self.tool_path, self.button("…", self.choose_tools))),
+                    self.button("Check Dependencies", self.show_diagnostics, True),
+                    self.button("Export Support Report", self.export_support),
+                    self.button("Back Up Queue && Profiles", self.backup_queue),
+                    self.button("Recovery / Import Bundles", self.recovery_center),
+                    self.button("Background Queue…", self.background_settings),
+                    self.button("Watched Sources…", self.watched_sources),
+                    self.button(
+                        "Check Releases",
+                        lambda: QDesktopServices.openUrl(
+                            QUrl("https://github.com/ShadowfetchStudio/videobot/releases/latest")
+                        ),
+                    ),
+                ],
+            )
+        )
         setup.addStretch()
-        settings_layout.addWidget(self._scroll(setup_widget, min_w=250), 1)
-        self.tabs.addTab(settings_page, "4  Settings")
+        settings_cols.addWidget(self._scroll(setup_widget, min_w=240, no_hbar=True), 1)
+        settings_outer.addLayout(settings_cols, 1)
+        self.tabs.addTab(settings_page, "Settings")
         self.tabs.currentChanged.connect(self.update_context)
-        layout.addWidget(left, 1)
-        layout.addWidget(self.status)
-        layout.addLayout(progress)
-        layout.addWidget(self.log_toggle)
-        layout.addWidget(self.log)
-        self.setCentralWidget(body)
+        main_layout.addWidget(self.tabs, 1)
+
+        # Slim Apple-style Bottom Status Strip + Expandable Activity Log
+        self.log = QPlainTextEdit(readOnly=True, maximumBlockCount=1200, visible=False)
+        self.log.setMaximumHeight(120)
+        main_layout.addWidget(self.log)
+
+        strip = QFrame(objectName="statusStrip")
+        st = QHBoxLayout(strip)
+        st.setContentsMargins(20, 8, 20, 8)
+        st.setSpacing(12)
+        self.status = self._label("Ready", muted=True, plain=True)
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 100)
+        self.progress.setTextVisible(False)
+        self.progress.setFixedWidth(180)
+        self.stop_btn = self.button("Stop", self.stop)
+        self.stop_btn.setEnabled(False)
+        self.log_toggle = QCheckBox("Log")
+        self.log_toggle.toggled.connect(self.log.setVisible)
+        st.addWidget(self.status, 1)
+        st.addWidget(self.progress)
+        st.addWidget(self.stop_btn)
+        st.addWidget(self.log_toggle)
+        main_layout.addWidget(strip)
+
+        root.addWidget(main_pane, 1)
+        self.setCentralWidget(shell)
 
     _OPT_SPECS = [
         tuple(p.split(":"))
@@ -647,7 +992,8 @@ class MainWindow(QMainWindow):
             self.update_context()
 
     def paste_urls(self):
-        if not (text := QApplication.clipboard().text().strip()):
+        text = QApplication.clipboard().text()[: 1024 * 1024].strip()
+        if not text:
             return self.status.setText("Clipboard does not contain any text.")
         existing = self.urls.toPlainText().strip()
         self.urls.setPlainText((existing + "\n" + text) if existing else text)
@@ -680,7 +1026,7 @@ class MainWindow(QMainWindow):
         try:
             urls, options = self._prepare_urls()
             self.tabs.setCurrentIndex(1)
-            self.status.setText("Running Quick Download pipeline…")
+            self.status.setText("Running Quick Download…")
             self.start_task(
                 {
                     "action": "quick_download",
@@ -760,7 +1106,7 @@ class MainWindow(QMainWindow):
             self.checked_rows.clear()
             self.preview.setRowCount(0)
             self._abort_thumb()
-            self.thumb.setText("Thumbnail")
+            self.thumb.setText("Preview")
             self.details.setText("Select a result to preview it.")
             self.status.setText("Inspecting sources…")
             self.start_task({"action": "inspect", "urls": urls, "options": asdict(options)})
@@ -825,7 +1171,7 @@ class MainWindow(QMainWindow):
         candidate = self.candidates[row]
         self.details.setText(f"{candidate.title}\n{redact(candidate.url)}")
         self.thumb.clear()
-        self.thumb.setText("No thumbnail")
+        self.thumb.setText("No preview")
         self._abort_thumb()
         if not candidate.thumbnail.startswith(("https://", "http://")):
             return
@@ -849,7 +1195,7 @@ class MainWindow(QMainWindow):
                 data, pixmap = reply.readAll(), QPixmap()
                 if len(data) <= 2 * 1024**2 and pixmap.loadFromData(data):
                     scaled = pixmap.scaled(
-                        160, 90, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+                        144, 81, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
                     )
                     self._thumb_cache[candidate.thumbnail] = scaled
                     if len(self._thumb_cache) > 64:
@@ -905,8 +1251,6 @@ class MainWindow(QMainWindow):
 
     def run_queue(self, ids=None):
         try:
-            # Queued jobs already have validated output policies. Only current
-            # session authentication applies when running them.
             options = Options(
                 cookie_file=self.cookie_file.text(), cookie_browser=self.cookie_browser.currentText()
             ).validate()
@@ -933,14 +1277,19 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "library"):
             return
         choice = self.status_filter.currentText()
-        fp = (self.store.jobs_fingerprint(), choice, self.search.text(), self.library_search.text())
+        db_fp = self.store.jobs_fingerprint()
+        fp = (db_fp, choice, self.search.text(), self.library_search.text())
         if fp == self._jobs_fp and hasattr(self, "rows") and choice != "Removed":
             return self.update_actions()
         self._jobs_fp = fp
-        self.rows = self.store.rows()
+        if db_fp != self._db_fp or not hasattr(self, "rows"):
+            self._db_fp = db_fp
+            self.rows = self.store.rows()
         query = self.search.text().casefold()
 
         def matches(j, text):
+            if not text:
+                return True
             fields = (
                 j["candidate"]["title"],
                 j["candidate"]["url"],
@@ -982,13 +1331,12 @@ class MainWindow(QMainWindow):
             for s in ("queued", "running", "failed", "cancelled", "completed")
         }
         self.queue_summary.setText(
-            " · ".join(f"{n} {s}" for s, n in counts.items())
+            " · ".join(f"{n} {s}" for s, n in counts.items() if n or s in ("queued", "completed"))
             if self.rows
-            else "Your queue is empty. Add sources, inspect them, then queue the items you want."
+            else "No active or completed jobs yet."
         )
-        saved = [
-            j for j in self.rows if j["status"] == "completed" and matches(j, self.library_search.text().casefold())
-        ]
+        lib_query = self.library_search.text().casefold()
+        saved = [j for j in self.rows if j["status"] == "completed" and matches(j, lib_query)]
         self.library.replace_rows(
             [
                 [
@@ -1002,13 +1350,13 @@ class MainWindow(QMainWindow):
             ]
         )
         active_q = sum(counts[s] for s in ("queued", "running", "failed", "cancelled"))
-        self.tabs.setTabText(1, f"2  Queue ({active_q})" if active_q else "2  Queue")
-        self.tabs.setTabText(2, f"3  Library ({counts['completed']})" if counts["completed"] else "3  Library")
+        self.tabs.setTabText(1, f"Queue  ({active_q})" if active_q else "Queue")
+        self.tabs.setTabText(2, f"Library  ({counts['completed']})" if counts["completed"] else "Library")
         self.update_actions()
         self.library_summary.setText(
-            f"{len(saved)} saved item(s). {len(self.library.selectionModel().selectedRows())} selected. Double-click to preview, mark a clip or transcribe."
+            f"{len(saved)} saved item(s) · {len(self.library.selectionModel().selectedRows())} selected · Double-click to preview, clip, or transcribe"
             if saved
-            else "Your saved media will appear here after a download completes. Sources and checksums travel with every bundle."
+            else "Completed media bundles appear here with provenance manifests and SHA-256 checksums."
         )
 
     def _store_action(self, method, ids):
@@ -1133,14 +1481,9 @@ class MainWindow(QMainWindow):
             return
         if self._tools_cache is None:
             missing = [t for t in ("ffmpeg", "ffprobe") if not shutil.which(t)]
-            rt = (
-                "Deno"
-                if shutil.which("deno")
-                else "Node"
-                if shutil.which("node")
-                else "missing (needed for full YouTube support)"
-            )
-            self._tools_cache = ("Tools ready" if not missing else "Missing: " + ", ".join(missing)) + " · " + rt
+            rt = "Deno" if shutil.which("deno") else "Node" if shutil.which("node") else "No JS runtime"
+            dot = "●" if not missing else "▲"
+            self._tools_cache = f"{dot}  Tools ready · {rt}" if not missing else f"{dot}  Missing: {', '.join(missing)}"
         if hasattr(self, "readiness"):
             self.readiness.setText(self._tools_cache)
         self.update_actions()
@@ -1149,16 +1492,18 @@ class MainWindow(QMainWindow):
         fmt = (
             f"{self.audio_format.currentText().upper()} {self.audio_bitrate.currentText()}k"
             if self.audio.isChecked()
-            else f"{self.quality.currentText()} / {self.container.currentText()}"
+            else f"{self.quality.currentText()} · {self.container.currentText()}"
         )
-        self.output_summary.setText(f"{short_dest}  ·  {fmt}")
+        self.output_summary.setText(f"Saving to {short_dest}  ·  {fmt}")
         self.output_summary.setToolTip(f"Save to: {dest} ({fmt})")
 
     def update_actions(self, *_):
         if not hasattr(self, "library") or not hasattr(self, "rows"):
             return
         self.library_summary.setText(
-            f"{self.library.rowCount()} saved item(s). {len(self.library.selectionModel().selectedRows())} selected. Double-click to preview, mark a clip or transcribe."
+            f"{self.library.rowCount()} saved item(s) · {len(self.library.selectionModel().selectedRows())} selected · Double-click to preview, clip, or transcribe"
+            if self.library.rowCount()
+            else "Completed media bundles appear here with provenance manifests and SHA-256 checksums."
         )
         busy, ids, checked = self.worker is not None, set(self.selected_ids()), len(self.checked_rows)
         selected = [r for r in self.rows if r["id"] in ids]
@@ -1193,24 +1538,44 @@ class MainWindow(QMainWindow):
             for button in self.action_buttons.get(action, []):
                 button.setEnabled(enabled)
 
+    def _effective_dark(self, theme: str) -> bool:
+        if theme == "Dark":
+            return True
+        if theme == "Light":
+            return False
+        hints = QApplication.styleHints()
+        scheme = hints.colorScheme() if hasattr(hints, "colorScheme") else Qt.ColorScheme.Unknown
+        if scheme == Qt.ColorScheme.Light:
+            return False
+        if scheme == Qt.ColorScheme.Dark:
+            return True
+        return QApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
+
     def apply_theme(self, *_):
         theme = self.theme.currentText()
-        self.setStyleSheet(STYLE if theme == "Dark" else LIGHT_STYLE if theme == "Light" else "")
-        if theme == "Light":
-            from PySide6.QtGui import QPalette, QColor
-
-            p, r = self.style().standardPalette(), QPalette.ColorRole
-            for role, c in (
-                (r.Window, "#f4f6fb"),
-                (r.WindowText, "#151e30"),
-                (r.Base, "#ffffff"),
-                (r.Text, "#151e30"),
-                (r.ButtonText, "#151e30"),
-            ):
-                p.setColor(role, QColor(c))
-            self.setPalette(p)
-        else:
-            self.setPalette(QApplication.palette())
+        dark = self._effective_dark(theme)
+        self.setStyleSheet(STYLE if dark else LIGHT_STYLE)
+        p, r = self.style().standardPalette(), QPalette.ColorRole
+        colors = (
+            (
+                (r.Window, "#1C1C1E"),
+                (r.WindowText, "#F5F5F7"),
+                (r.Base, "#28282B"),
+                (r.Text, "#F5F5F7"),
+                (r.ButtonText, "#F5F5F7"),
+            )
+            if dark
+            else (
+                (r.Window, "#F5F5F7"),
+                (r.WindowText, "#1D1D1F"),
+                (r.Base, "#FFFFFF"),
+                (r.Text, "#1D1D1F"),
+                (r.ButtonText, "#1D1D1F"),
+            )
+        )
+        for role, c in colors:
+            p.setColor(role, QColor(c))
+        self.setPalette(p)
         self.store.set_setting("theme", theme)
 
     def watched_sources(self):
@@ -1391,9 +1756,11 @@ class MainWindow(QMainWindow):
 
     def _set_edit_mode(self, job_id=None):
         self.editing_job = job_id
+        editing = job_id is not None
+        self.edit_banner.setVisible(editing)
         for btn in (self.apply_edit_btn, self.cancel_edit_btn):
-            btn.setVisible(job_id is not None)
-        self.tabs.setCurrentIndex(3 if job_id is not None else 1)
+            btn.setVisible(editing)
+        self.tabs.setCurrentIndex(3 if editing else 1)
 
     def edit_selected(self):
         ids = self.selected_ids()
@@ -1627,6 +1994,7 @@ def main():
         return 0
     smoke_image = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--smoke-ui" else None
     app = QApplication(sys.argv[:1] if smoke_image else sys.argv)
+    app.setFont(QFont(".AppleSystemUIFont", 13))
     app.setApplicationName("VideoBot")
     app.setOrganizationName("ShadowfetchStudio")
     window = MainWindow()
@@ -1652,8 +2020,6 @@ def main():
         else:
             QTimer.singleShot(300, lambda: (window.grab().save(smoke_image), window.close()))
     result = app.exec()
-    # Destroy widgets while QApplication and the Python bindings are still alive.
-    # Frozen Linux/Windows builds otherwise crash in PySide atexit cleanup.
     delete(window)
     return result
 

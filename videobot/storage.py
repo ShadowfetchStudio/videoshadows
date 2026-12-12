@@ -65,7 +65,7 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=NORMAL")
-        if self.db.execute("PRAGMA user_version").fetchone()[0] < 26:
+        if self.db.execute("PRAGMA user_version").fetchone()[0] < 27:
             self._init_schema()
         try:
             self.path.chmod(0o600)
@@ -126,7 +126,11 @@ class Store:
                 self.db.execute("DELETE FROM transcript_words")
                 self.db.execute("INSERT INTO transcript_words SELECT job_id,ordinal,text FROM transcript_segments")
             self.set_setting("fts_initialized", True)
-        self.db.execute("PRAGMA user_version=26")
+        self.db.executescript("""
+        CREATE INDEX IF NOT EXISTS idx_jobs_active_order ON jobs(removed, priority DESC, created);
+        CREATE INDEX IF NOT EXISTS idx_jobs_claim ON jobs(status, removed, not_before);
+        """)
+        self.db.execute("PRAGMA user_version=27")
 
     def jobs_fingerprint(self):
         dv = self.db.execute("PRAGMA data_version").fetchone()[0]

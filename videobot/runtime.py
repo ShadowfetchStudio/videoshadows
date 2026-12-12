@@ -286,6 +286,13 @@ def ffmpeg_base(overwrite=True) -> list[str]:
     ]
 
 
+def read_safe_json(path: Path, max_bytes: int, error: str = "Unsafe or oversized JSON file"):
+    path = Path(path)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > max_bytes:
+        raise ValueError(error)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def walk_manifests(root: Path, cancel, *, strict_depth=False):
     for count, (directory, dirs, files) in enumerate(os.walk(root, followlinks=False), 1):
         cancel.check()
@@ -354,11 +361,13 @@ def run_task_subprocess(request, on_event, on_tick=None, *, prefix="videobot-", 
                     return None
                 process = subprocess.Popen(command, stdout=output, stderr=output, env=env, **kwargs)
                 buffer = ""
+                idle_polls = 0
                 while True:
                     if on_tick:
                         on_tick(process, Path(payload["cancel_path"]))
                     chunk = incoming.read()
                     if chunk:
+                        idle_polls = 0
                         buffer += chunk
                         lines = buffer.split("\n")
                         buffer = lines.pop()
@@ -373,7 +382,8 @@ def run_task_subprocess(request, on_event, on_tick=None, *, prefix="videobot-", 
                                 on_event(event)
                     if process.poll() is not None and not chunk:
                         break
-                    time.sleep(0.05)
+                    idle_polls = min(idle_polls + 1, 5)
+                    time.sleep(0.01 * idle_polls)
                 return process.returncode
         finally:
             if process and process.poll() is None:

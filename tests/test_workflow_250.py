@@ -101,7 +101,7 @@ def test_desktop_quick_profile_paste_and_library_copy(qtbot, tmp_path):
 
     # Light theme stylesheet applies cleanly.
     win.theme.setCurrentText("Light")
-    assert "#f4f6fb" in win.styleSheet()
+    assert "#F5F5F7" in win.styleSheet()
 
     # Completed library item supports Copy path and Copy JSON for stack handoff.
     out_dir = tmp_path / "VideoBot-demo"

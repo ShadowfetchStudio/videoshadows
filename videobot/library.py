@@ -4,14 +4,14 @@ import csv
 import json
 from pathlib import Path
 
-from .runtime import public_data, sha256_file
+from .runtime import public_data, read_safe_json, sha256_file
 
 MEDIA = set(".mp4 .mov .mkv .webm .avi .wmv .flv .ts .mpeg .mp3 .m4a .flac .wav .opus .ogg .aac .aiff .aif".split())
 
 
 def bundle_files(job):
     root = Path(job["output"])
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = read_safe_json(root / "manifest.json", 10 * 1024**2, "Unsafe or oversized manifest.")
     if manifest.get("job_id") != job["id"]:
         raise ValueError("Manifest does not belong to this job.")
     files = manifest.get("files", [])

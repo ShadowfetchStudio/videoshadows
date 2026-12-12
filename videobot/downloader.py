@@ -24,6 +24,7 @@ from .runtime import (
     load_cookie_jar,
     media_probe,
     playwright_cookies,
+    read_safe_json,
     redact,
     run_checked,
     run_task_subprocess,
@@ -104,8 +105,11 @@ class Downloader:
         # A previous process may have finalized before its queue commit. Recover only our exact manifest.
         if final.exists():
             manifest_path = final / "manifest.json"
-            if manifest_path.is_file():
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest_path.is_file() and not manifest_path.is_symlink():
+                try:
+                    manifest = read_safe_json(manifest_path, 10 * 1024**2, "Unsafe or oversized manifest.")
+                except (OSError, ValueError):
+                    manifest = {}
                 if manifest.get("job_id") == job_id and self._verify_bundle(final, manifest):
                     return str(final)
             raise FileExistsError("Output folder already exists and was not verified. Existing files were preserved.")

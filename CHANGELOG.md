@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.7.0 — Apple-Native macOS UI, Speed & Security Polish (macOS Apple silicon only)
+
+- **Apple-Native macOS Interface & Workflow:**
+  - Redesigned the desktop shell around a native macOS sidebar (`Add Sources`, `Queue`, `Library`, `Settings`), crisp SF Pro (`.AppleSystemUIFont`) typography, authentic Apple Light (`#F5F5F7` / `#007AFF`), Apple Dark (`#1C1C1E` / `#0A84FF`), and automatic macOS `System` appearance support.
+  - Eliminated global `QWidget` background-stripe artifacts inside grouped settings cards, removed vertical row-number clutter and harsh gridlines from the discovery table, added color-coded status pills (`Queued`, `Running`, `Failed`, `Cancelled`, `Completed`) and project badges to `StableTable`, and replaced the tall idle progress bar with a slim bottom status strip and expandable log drawer.
+  - Added Apple-style empty states, automatic pagination hiding for lists ≤ 100 items, a contextual blue job-editing banner in Settings, and a filled System Blue In/Out range indicator in the embedded media player.
+- **Speed & Responsiveness:**
+  - Eliminated Qt's 34 ms startup missing-font alias scan by configuring `.AppleSystemUIFont` explicitly at launch.
+  - Cached decoded SQLite job rows in memory keyed by `jobs_fingerprint()`, cutting 1,000-row live search/filter latency from 42.6 ms to 1.5 ms (28× faster) with zero redundant SQLite queries per keystroke.
+  - Added additive SQLite composite indexes (`idx_jobs_active_order`, `idx_jobs_claim`, schema `user_version=27`) and adaptive subprocess event polling (`10–50 ms`) for snappier transfer progress.
+  - Optimized browser discovery to exit the adaptive scroll loop immediately on non-scrollable static pages and reuse the final DOM scan without redundant re-evaluation.
+- **Security & Hardening:**
+  - Unified symlink-safe, size-bounded JSON loading (`read_safe_json`) across `library.py`, `downloader.py`, `media_tools.py`, and `recovery.py`.
+  - Enforced a 1 MiB clipboard bound on `paste_urls()` matching `import_urls()` and drag-and-drop.
+
 ## 2.6.0 — Performance, Security & Codebase Consolidation (macOS Apple silicon only)
 
 > **Platform policy:** Linux and Windows versions will no longer be updated going forward. All active development, CI, and packaged releases target **macOS on Apple silicon (arm64) only**.

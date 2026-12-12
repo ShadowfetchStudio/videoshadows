@@ -9,7 +9,7 @@ import time
 import uuid
 
 from .library import bundle_files, playable, verify
-from .runtime import H264_ARGS, ffmpeg_base, media_probe, run_checked, sha256_file, walk_manifests
+from .runtime import H264_ARGS, ffmpeg_base, media_probe, read_safe_json, run_checked, sha256_file, walk_manifests
 
 MODELS = ("tiny", "base", "small")
 
@@ -89,7 +89,7 @@ def relink(store, ids, root, cancel, emit):
                     raise ValueError(
                         "Active transcript files are missing. Copy the complete bundle, including transcript folders, then relink again."
                     )
-                data = json.loads((sidecars / "transcript.json").read_text())
+                data = read_safe_json(sidecars / "transcript.json", 32 * 1024**2, "Unsafe or oversized transcript.")
                 if data.get("segments") != active["segments"] or data.get("media_sha256") != active["media_sha256"]:
                     raise ValueError("Active transcript revision does not match the library index.")
             cancel.check()

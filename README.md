@@ -2,7 +2,7 @@
 
 **Discover media, choose what to save, and keep a reliable download library.**
 
-VideoBot is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.5 introduces a streamlined Workflow Studio UI (inline preset/folder bar, one-step **Quick Download**, clipboard paste, and Library **Copy path / Copy JSON** handoff) plus the composable `videobot pipeline` and `videobot profiles` CLI commands for effortless integration into shell scripts, automations, and AI agent stacks — without giving up any inspection, queueing, clipping, transcription, or recovery capabilities.
+VideoBot is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.7 introduces an Apple-native macOS sidebar interface with SF Pro typography, adaptive Light/Dark/System themes, color-coded queue status badges, 28× faster in-memory search filtering, and faster static-page discovery — while preserving every inspection, queueing, clipping, transcription, pipeline CLI, and recovery capability.
 
 > **Maintained platform: macOS on Apple silicon only.** Linux and Windows versions will no longer be updated going forward — earlier Windows/Linux packages remain available in historical releases only. See the [Apple silicon guide](docs/MAC-2.3.md) for capabilities, workflows and limitations.
 
@@ -33,7 +33,7 @@ Published versions appear on [GitHub Releases](https://github.com/ShadowfetchStu
 
 | System | Package | Installation |
 |---|---|---|
-| macOS Apple silicon | `VideoBot-2.6.0-macOS-arm64.dmg` | Copy VideoBot to Applications. |
+| macOS Apple silicon | `VideoBot-2.7.0-macOS-arm64.dmg` | Copy VideoBot to Applications. |
 
 Workflow artifacts are development builds; a published release is separately identified by its version tag and release notes. Packages bundle Python, Qt, the local speech engine and headless Chromium, but still require FFmpeg/ffprobe and a supported JavaScript runtime as described below. The Mac application is ad-hoc signed, not Developer ID signed or notarized; verify provenance and checksums before choosing whether to run them. **Linux and Windows versions will no longer be updated going forward (macOS Apple silicon only)**; Intel macOS is also not a maintained target.
 
