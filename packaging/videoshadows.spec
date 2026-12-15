@@ -2,9 +2,12 @@
 # external dependency so users can select an appropriate licensed build.
 from PyInstaller.utils.hooks import collect_all, copy_metadata
 from pathlib import Path
+import os
 root = Path(SPECPATH).parent
+# scripts/build.py writes generated inputs (icon, build info, notices) here; default is the repo's build/.
+build = Path(os.environ.get('VIDEOSHADOWS_BUILD_DIR', str(root/'build')))
 
-datas=[(str(root/"build/build-info.json"), "."),(str(root/"videoshadows/assets"), "videoshadows/assets"),(str(root/"build"/"third-party-notices"), "THIRD-PARTY-NOTICES"), (str(root/"LICENSE"), ".")]; binaries=[]; hiddenimports=[]
+datas=[(str(build/"build-info.json"), "."),(str(root/"videoshadows/assets"), "videoshadows/assets"),(str(build/"third-party-notices"), "THIRD-PARTY-NOTICES"), (str(root/"LICENSE"), ".")]; binaries=[]; hiddenimports=[]
 for package in ('yt_dlp','yt_dlp_ejs','playwright','faster_whisper','ctranslate2'):
     d,b,h=collect_all(package); datas+=d; binaries+=b; hiddenimports+=h
 for package in ('videoshadows','yt-dlp','yt-dlp-ejs','playwright','PySide6-Essentials','PySide6-Addons','shiboken6','faster-whisper','ctranslate2','av','tokenizers','huggingface-hub'):
@@ -22,6 +25,8 @@ exe=EXE(pyz,a.scripts,[],exclude_binaries=True,name='VideoShadows',console=False
 coll=COLLECT(exe,a.binaries,a.datas,name='VideoShadows')
 import json, sys
 if sys.platform=='darwin':
-    _version = json.loads((root/'build/build-info.json').read_text(encoding='utf-8'))['version']
-    app=BUNDLE(coll,name='VideoShadows.app',icon=str(root/'build/VideoShadows.icns'),bundle_identifier='com.shadowfetchstudio.videoshadows',
-               info_plist={'CFBundleShortVersionString':_version,'CFBundleVersion':_version,'NSHighResolutionCapable':True})
+    _version = json.loads((build/'build-info.json').read_text(encoding='utf-8'))['version']
+    app=BUNDLE(coll,name='VideoShadows.app',icon=str(build/'VideoShadows.icns'),bundle_identifier='com.shadowfetchstudio.videoshadows',
+               info_plist={'CFBundleName':'VideoShadows','CFBundleDisplayName':'VideoShadows','CFBundleShortVersionString':_version,'CFBundleVersion':_version,
+                           'NSHighResolutionCapable':True,'LSApplicationCategoryType':'public.app-category.video',
+                           'NSHumanReadableCopyright':'VideoShadows (previously VideoBot) by ShadowfetchStudio. MIT License.'})

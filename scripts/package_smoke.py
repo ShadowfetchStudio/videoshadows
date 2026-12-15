@@ -15,6 +15,9 @@ from videoshadows.storage import Store
 
 
 def executable():
+    # Optional: python scripts/package_smoke.py /path/to/VideoShadows.app (default: dist/VideoShadows.app)
+    if len(sys.argv) > 1:
+        return Path(sys.argv[1]) / "Contents/MacOS/VideoShadows"
     if sys.platform == "darwin":
         return Path("dist/VideoShadows.app/Contents/MacOS/VideoShadows")
     if os.name == "nt":
