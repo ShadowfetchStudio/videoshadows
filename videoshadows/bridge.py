@@ -158,6 +158,7 @@ def job_view(job):
             "updated": job["updated"],
             "removed": bool(job["removed"]),
             "revision": job.get("revision", 0),
+            "is_clip": str(job.get("identity", "")).startswith("clip:"),
         }
     )
 
@@ -612,8 +613,7 @@ def m_media_info(b, p):
                     "rights_notes",
                     "duration",
                     "chapters",
-                    "parent_job_id",
-                    "range",
+                    "derived_from",
                 )
                 if k in manifest
             }

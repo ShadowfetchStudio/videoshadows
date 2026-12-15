@@ -12,3 +12,6 @@ dist/
 *.sqlite3*
 .env
 *.cookies.txt
+.build/
+.swiftpm/
+macos/.build/

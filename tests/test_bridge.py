@@ -162,6 +162,7 @@ def test_inspect_add_run_clip_and_transcript_flow(client, media_site, tmp_path):
     assert client.ok("media.info", id=job["id"])["markers"] == [0.1, 0.6]
     clip = client.ok("media.clip", id=job["id"], start=0.1, end=0.6, destination=str(tmp_path / "clips"))["task"]
     assert client.wait_finished(clip)["status"] == "completed"
+    assert any(j["is_clip"] for j in client.ok("jobs.list")["jobs"])
     verify = client.ok("library.verify", ids=[job["id"]])["task"]
     assert client.wait_finished(verify)["status"] == "completed"
     assert any(e["data"].get("type") == "verification" and e["data"]["ok"] for e in client.events(verify))
