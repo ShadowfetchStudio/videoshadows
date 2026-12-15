@@ -17,6 +17,9 @@ def main(argv=None):
         return bridge_main(argv[1:])
     if argv[:1] == ["--worker-task"] and len(argv) == 2:
         from .cli import main as cli_main
+        from .runtime import configure_tool_path
+
+        configure_tool_path()
 
         return cli_main(["_task", argv[1]])
     if argv[:1] == ["--background-queue"] and len(argv) == 2:

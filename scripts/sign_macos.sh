@@ -33,9 +33,40 @@ else
   echo "Signing with Apple Development identity $IDENTITY (team $TEAM)."
 fi
 
-# --deep re-signs the nested frameworks and helper binaries PyInstaller collected. No hardened runtime:
-# the embedded Python loads unsigned-by-Apple native extensions, and this is not a notarized build.
-codesign --force --deep --sign "$IDENTITY" --timestamp=none "$APP"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENGINE="$APP/Contents/Resources/engine"
+if [[ -x "$ENGINE/videoshadows-engine" ]]; then
+  # Native app (3.0+): sign every nested Mach-O inside-out with the hardened runtime, then the app.
+  # No --deep: each item is signed once, deepest first, with the right entitlements.
+  ENGINE_ENT="$ROOT/packaging/native/engine.entitlements"
+  APP_ENT="$ROOT/packaging/native/app.entitlements"
+  sign() { codesign --force --sign "$IDENTITY" --timestamp=none --options runtime "$@"; }
+  count=0
+  # Plain Mach-O files (dylibs, .so modules, helper executables), deepest paths first.
+  deepest_first() { awk -F/ '{print NF "\t" $0}' | sort -t$'\t' -k1,1nr | cut -f2-; }
+  while IFS= read -r file; do
+    if file -b "$file" | grep -q 'Mach-O'; then
+      if [[ -x "$file" && "$file" != *.dylib && "$file" != *.so ]]; then
+        sign --entitlements "$ENGINE_ENT" "$file" >/dev/null
+      else
+        sign "$file" >/dev/null
+      fi
+      count=$((count + 1))
+    fi
+  done < <(find "$ENGINE" -type f | deepest_first)
+  # Nested bundles (if any), deepest first.
+  while IFS= read -r bundle; do
+    sign --entitlements "$ENGINE_ENT" "$bundle" >/dev/null
+    count=$((count + 1))
+  done < <(find "$ENGINE" -type d \( -name '*.app' -o -name '*.framework' \) | deepest_first)
+  sign --entitlements "$ENGINE_ENT" "$ENGINE/videoshadows-engine" >/dev/null
+  sign --entitlements "$APP_ENT" "$APP"
+  echo "Signed $count nested items with the hardened runtime."
+else
+  # 2.x Qt app: --deep re-signs the nested frameworks and helper binaries PyInstaller collected. No hardened
+  # runtime: the embedded Python loads native extensions, and this is not a notarized build.
+  codesign --force --deep --sign "$IDENTITY" --timestamp=none "$APP"
+fi
 codesign --verify --deep --strict "$APP"
-codesign -dv "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Signature)=' || true
+codesign -dv "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Signature|CodeDirectory)' || true
 echo "Signature verified: $APP"
