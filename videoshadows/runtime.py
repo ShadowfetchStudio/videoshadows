@@ -12,6 +12,25 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+# Library folder names. VideoShadows was previously called VideoBot; bundles and partial downloads
+# written under the old names are still recognised so existing libraries keep resuming and recovering.
+BUNDLE_PREFIX, LEGACY_BUNDLE_PREFIX = "VideoShadows-", "VideoBot-"
+STAGING_DIR, LEGACY_STAGING_DIR = ".videoshadows-staging", ".videobot-staging"
+
+
+def job_staging(root: Path, job_id: str) -> Path:
+    """Job-owned partial-download folder; reuses a VideoBot-era folder so interrupted jobs can resume."""
+    current = Path(root) / STAGING_DIR / job_id
+    legacy = Path(root) / LEGACY_STAGING_DIR / job_id
+    if not current.exists() and legacy.is_dir() and not legacy.is_symlink() and not legacy.parent.is_symlink():
+        return legacy
+    return current
+
+
+def staging_folders(root: Path, job_id: str):
+    """Every staging folder a job may own (current name first, then the VideoBot-era name)."""
+    return [Path(root) / name / job_id for name in (STAGING_DIR, LEGACY_STAGING_DIR)]
+
 
 def configure_tool_path():
     """Finder does not inherit shell profiles; find standard user-installed tools."""

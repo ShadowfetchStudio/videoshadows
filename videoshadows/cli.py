@@ -183,6 +183,16 @@ def _add_output_args(parser, use_defaults=True):
     _add_cookies(parser)
 
 
+def ensure_library_migrated():
+    """Copy a VideoBot library on first use of the default data folder. False if it is unsafe to go on."""
+    from .migration import migrate_on_launch
+
+    result = migrate_on_launch()
+    if result.message and result.status in ("migrated", "blocked", "failed"):
+        print(result.message, file=sys.stderr)
+    return result.ok
+
+
 def main(argv=None):
     configure_tool_path()
     parser = argparse.ArgumentParser(description="VideoShadows durable media queue")
@@ -267,6 +277,8 @@ def main(argv=None):
         request_path.unlink()
         return task(request)
     if args.command in ("clip", "transcribe", "relink"):
+        if not args.db and not ensure_library_migrated():
+            return 2
         return task({**vars(args), "action": args.command})
     if args.command == "doctor":
         print(json.dumps(diagnostics(), indent=2))
@@ -280,6 +292,8 @@ def main(argv=None):
         except Exception as exc:
             print(redact(exc), file=sys.stderr)
             return 1
+    if not args.db and not ensure_library_migrated():
+        return 2
     store = Store(args.db)
     try:
         if args.command == "search-transcripts":

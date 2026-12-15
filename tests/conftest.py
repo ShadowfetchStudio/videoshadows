@@ -1,14 +1,25 @@
 import os
 import shutil
 import subprocess
+import tempfile
 import threading
 from functools import partial
+from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from playwright.sync_api import sync_playwright
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Never let a test (or first-launch migration) see the owner's real VideoBot/VideoShadows library or
+# preferences: every test run gets a throwaway HOME. Playwright's default browser cache lives under HOME,
+# so keep pointing at the real one unless the bundled-browser mode is already selected.
+_real_browsers = Path.home() / "Library/Caches/ms-playwright"
+if "PLAYWRIGHT_BROWSERS_PATH" not in os.environ and _real_browsers.is_dir():
+    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(_real_browsers)
+os.environ["HOME"] = tempfile.mkdtemp(prefix="videoshadows-test-home-")
+for _key in ("VIDEOSHADOWS_HOME", "VIDEOBOT_HOME", "VIDEOSHADOWS_SKIP_MIGRATION"):
+    os.environ.pop(_key, None)
 for _key in ("NO_PROXY", "no_proxy"):
     _existing = [item.strip() for item in os.environ.get(_key, "").split(",") if item.strip()]
     for _host in ("127.0.0.1", "localhost"):

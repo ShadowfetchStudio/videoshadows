@@ -14,14 +14,28 @@ from pathlib import Path
 from .models import Candidate, Options, normalize_url
 
 
-def data_dir() -> Path:
-    if os.environ.get("VIDEOSHADOWS_HOME"):
-        return Path(os.environ["VIDEOSHADOWS_HOME"]).expanduser()
+def explicit_home():
+    """An application-data folder chosen through the environment, or None.
+
+    ``VIDEOBOT_HOME`` is still honoured so scripts written for VideoBot keep using the folder they name.
+    """
+    for key in ("VIDEOSHADOWS_HOME", "VIDEOBOT_HOME"):
+        if os.environ.get(key):
+            return Path(os.environ[key]).expanduser()
+    return None
+
+
+def platform_data_dir(name="VideoShadows") -> Path:
+    """Per-user application-data folder for an app name, ignoring environment overrides."""
     if sys.platform == "win32":
-        return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoShadows"
+        return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / name
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "VideoShadows"
-    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "videoshadows"
+        return Path.home() / "Library" / "Application Support" / name
+    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / name.lower()
+
+
+def data_dir() -> Path:
+    return explicit_home() or platform_data_dir("VideoShadows")
 
 
 def source_identity(candidate):

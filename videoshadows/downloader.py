@@ -17,10 +17,13 @@ from yt_dlp.utils import download_range_func
 
 from .models import Candidate, Options
 from .runtime import (
+    BUNDLE_PREFIX,
     H264_ARGS,
+    LEGACY_BUNDLE_PREFIX,
     Logger,
     dir_bytes,
     ffmpeg_base,
+    job_staging,
     load_cookie_jar,
     media_probe,
     playwright_cookies,
@@ -97,22 +100,29 @@ class Downloader:
                 raise RuntimeError(f"{tool} is missing. Install FFmpeg and run Diagnostics.")
         root = Path(self.options.destination)
         root.mkdir(parents=True, exist_ok=True)
-        stage = root / ".videoshadows-staging" / job_id
+        stage = job_staging(root, job_id)
         work = stage / (f"work-{revision}" if revision else "work")
         work.mkdir(parents=True, exist_ok=True)
         self.budget(root)
-        final = root / ("VideoShadows-" + job_id + (f"-r{revision}" if revision else ""))
+        suffix = job_id + (f"-r{revision}" if revision else "")
+        final = root / (BUNDLE_PREFIX + suffix)
         # A previous process may have finalized before its queue commit. Recover only our exact manifest.
-        if final.exists():
-            manifest_path = final / "manifest.json"
+        # VideoBot-era runs published under the old prefix; a verified bundle there is recovered too.
+        for existing in (final, root / (LEGACY_BUNDLE_PREFIX + suffix)):
+            if not existing.exists():
+                continue
+            manifest_path = existing / "manifest.json"
             if manifest_path.is_file() and not manifest_path.is_symlink():
                 try:
                     manifest = read_safe_json(manifest_path, 10 * 1024**2, "Unsafe or oversized manifest.")
                 except (OSError, ValueError):
                     manifest = {}
-                if manifest.get("job_id") == job_id and self._verify_bundle(final, manifest):
-                    return str(final)
-            raise FileExistsError("Output folder already exists and was not verified. Existing files were preserved.")
+                if manifest.get("job_id") == job_id and self._verify_bundle(existing, manifest):
+                    return str(existing)
+            if existing == final:
+                raise FileExistsError(
+                    "Output folder already exists and was not verified. Existing files were preserved."
+                )
         self.emit("phase", phase="downloading", job_id=job_id)
         info = {}
         self._direct_source = candidate.direct

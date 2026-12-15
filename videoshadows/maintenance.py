@@ -6,6 +6,7 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+from .runtime import staging_folders
 from .storage import Store
 
 
@@ -21,17 +22,16 @@ def staging(store, ids, delete=False):
                 raise ValueError("Stop the running job before cleaning its partial files.")
             if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", job["id"]):
                 raise ValueError("Invalid job identifier.")
-            root = Path(job["options"]["destination"])
-            parent = root / ".videoshadows-staging"
-            folder = parent / job["id"]
-            if parent.is_symlink() or folder.is_symlink():
-                raise ValueError("Refusing to clean a symlinked staging folder.")
-            if not folder.exists():
-                continue
-            total = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file() and not p.is_symlink())
-            result.append({"id": job["id"], "path": str(folder), "bytes": total})
-            if delete:
-                shutil.rmtree(folder)
+            # Includes partials left in the VideoBot-era staging folder name.
+            for folder in staging_folders(Path(job["options"]["destination"]), job["id"]):
+                if folder.parent.is_symlink() or folder.is_symlink():
+                    raise ValueError("Refusing to clean a symlinked staging folder.")
+                if not folder.exists():
+                    continue
+                total = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file() and not p.is_symlink())
+                result.append({"id": job["id"], "path": str(folder), "bytes": total})
+                if delete:
+                    shutil.rmtree(folder)
     return result
 
 

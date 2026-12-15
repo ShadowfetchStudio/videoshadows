@@ -2,7 +2,9 @@
 
 **Discover media, choose what to save, and keep a reliable download library.**
 
-VideoShadows is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.7 introduces an Apple-native macOS sidebar interface with SF Pro typography, adaptive Light/Dark/System themes, color-coded queue status badges, 28× faster in-memory search filtering, and faster static-page discovery — while preserving every inspection, queueing, clipping, transcription, pipeline CLI, and recovery capability.
+VideoShadows was previously called VideoBot. It is part of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows, VoiceShadows, SnapShadows, WireShadows). See [Coming from VideoBot](#coming-from-videobot).
+
+VideoShadows is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.8 is the rename from VideoBot (with an automatic, non-destructive copy of your VideoBot library); 2.7 introduced an Apple-native macOS sidebar interface with SF Pro typography, adaptive Light/Dark/System themes, color-coded queue status badges, 28× faster in-memory search filtering, and faster static-page discovery — while preserving every inspection, queueing, clipping, transcription, pipeline CLI, and recovery capability.
 
 > **Maintained platform: macOS on Apple silicon only.** Linux and Windows versions will no longer be updated going forward — earlier Windows/Linux packages remain available in historical releases only. See the [Apple silicon guide](docs/MAC-2.3.md) for capabilities, workflows and limitations.
 
@@ -33,7 +35,7 @@ Published versions appear on [GitHub Releases](https://github.com/ShadowfetchStu
 
 | System | Package | Installation |
 |---|---|---|
-| macOS Apple silicon | `VideoShadows-2.7.0-macOS-arm64.dmg` | Copy VideoShadows to Applications. |
+| macOS Apple silicon | `VideoShadows-2.8.0-macOS-arm64.dmg` | Copy VideoShadows to Applications. |
 
 Workflow artifacts are development builds; a published release is separately identified by its version tag and release notes. Packages bundle Python, Qt, the local speech engine and headless Chromium, but still require FFmpeg/ffprobe and a supported JavaScript runtime as described below. The Mac application is ad-hoc signed, not Developer ID signed or notarized; verify provenance and checksums before choosing whether to run them. **Linux and Windows versions will no longer be updated going forward (macOS Apple silicon only)**; Intel macOS is also not a maintained target.
 
@@ -64,7 +66,18 @@ videoshadows
 # Or: python run.py
 ```
 
-For reproducible development, see [development and packaging](docs/DEVELOPMENT.md). The original `VideoShadows.app` in the checkout remains a source launcher: it is **not** the new self-contained Python/Qt build. Keep that launcher beside `run.py`; its environment must still be installed.
+For reproducible development, see [development and packaging](docs/DEVELOPMENT.md). The `VideoShadows.app` in the checkout (formerly `VideoBot.app`) remains a source launcher: it is **not** the new self-contained Python/Qt build. Keep that launcher beside `run.py`; its environment must still be installed.
+
+## Coming from VideoBot
+
+On its first launch (desktop app or CLI), VideoShadows looks for VideoBot's data in `~/Library/Application Support/VideoBot`. If `~/Library/Application Support/VideoShadows` does not exist yet, it **copies** the VideoBot folder (queue, history, settings, saved profiles, transcript index, speech models), checks the copy (file count and sizes, checksums of the database files, SQLite `integrity_check`) and only then uses it. VideoBot's folder is never moved, changed or deleted. Window and panel preferences are copied from `com.shadowfetchstudio.videobot` to `com.shadowfetchstudio.videoshadows` the same way.
+
+- Quit VideoBot first. If it is running, VideoShadows asks you to quit it and does not start with an empty library.
+- If the copy fails verification, nothing is used and VideoBot's files stay as they were; the reason is shown.
+- Existing `VideoBot-<job-id>` media folders and `.videobot-staging` partial downloads keep working (recovery, resume, cleanup). New downloads are saved as `VideoShadows-<job-id>`.
+- If you enabled VideoBot's background queue, VideoShadows offers to disable it (Settings → Background Queue… → Disable old VideoBot background queue). This stops it and keeps launchd from loading it again; its file in `~/Library/LaunchAgents` is kept. VideoShadows will not enable its own background queue while VideoBot's is still running.
+- To skip the copy, set `VIDEOSHADOWS_SKIP_MIGRATION=1` or choose a folder with `VIDEOSHADOWS_HOME`.
+- Once you are happy with VideoShadows you can delete VideoBot and its folder yourself; VideoShadows never does.
 
 ## Desktop workflow
 
@@ -101,7 +114,7 @@ videoshadows pipeline "https://example.com/video.mp4" --profile "Editing H.264" 
 cat urls.txt | videoshadows pipeline --stdin --profile "Audio MP3" --transcribe tiny --json
 ```
 
-Use `videoshadows --db /path/to/queue.sqlite3 ...` for an alternate queue. Set `VIDEOSHADOWS_HOME` to relocate application data. CLI inspection emits JSON events suitable for automation. Source URLs and account access must be authorized by the user running the app.
+Use `videoshadows --db /path/to/queue.sqlite3 ...` for an alternate queue. Set `VIDEOSHADOWS_HOME` to relocate application data (`VIDEOBOT_HOME` is still honoured). CLI inspection emits JSON events suitable for automation. Source URLs and account access must be authorized by the user running the app.
 
 ## Important limits
 

@@ -7,6 +7,42 @@ import sys
 from pathlib import Path
 
 LABEL = "com.shadowfetchstudio.videoshadows.queue"
+# VideoShadows was previously called VideoBot. Its opt-in agent ran the old VideoBot library; running both
+# would process two copies of the same queue, so VideoShadows refuses to enable its own agent while the
+# old one is loaded and offers to disable it. The old plist file is never edited or deleted.
+LEGACY_LABEL = "com.shadowfetchstudio.videobot.queue"
+
+
+def _launchctl(*args, runner=subprocess.run):
+    return runner(["launchctl", *args], capture_output=True, text=True)
+
+
+def legacy_agent_path(home=None):
+    return Path(home or Path.home()) / "Library/LaunchAgents" / (LEGACY_LABEL + ".plist")
+
+
+def legacy_agent_loaded(runner=subprocess.run):
+    return _launchctl("print", f"gui/{os.getuid()}/{LEGACY_LABEL}", runner=runner).returncode == 0
+
+
+def legacy_agent_active(home=None, runner=subprocess.run):
+    """True when VideoBot's background queue is installed and currently loaded by launchd."""
+    if sys.platform != "darwin" or not legacy_agent_path(home).exists():
+        return False
+    return legacy_agent_loaded(runner)
+
+
+def disable_legacy_agent(runner=subprocess.run):
+    """Stop VideoBot's agent now and keep launchd from loading it at the next login.
+
+    Uses ``launchctl bootout`` and ``launchctl disable``; the plist stays in ~/Library/LaunchAgents.
+    Undo with ``launchctl enable gui/$(id -u)/com.shadowfetchstudio.videobot.queue``.
+    """
+    domain = f"gui/{os.getuid()}"
+    _launchctl("bootout", f"{domain}/{LEGACY_LABEL}", runner=runner)
+    _launchctl("disable", f"{domain}/{LEGACY_LABEL}", runner=runner)
+    if legacy_agent_loaded(runner):
+        raise RuntimeError("VideoBot's background queue could not be stopped. Quit VideoBot and try again.")
 
 
 def agent_config(executable, database, log_folder):
@@ -27,6 +63,11 @@ def install(database):
     exe = Path(sys.executable).resolve()
     if "/Applications/" not in str(exe):
         raise ValueError("Move VideoShadows to Applications first; the launch agent needs a stable application path.")
+    if legacy_agent_active():
+        raise ValueError(
+            "VideoBot's background queue is still enabled. Disable it first (Settings → Background Queue…) "
+            "so the same downloads are not run twice."
+        )
     folder = Path(database).parent
     agent = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
     agent.parent.mkdir(parents=True, exist_ok=True)

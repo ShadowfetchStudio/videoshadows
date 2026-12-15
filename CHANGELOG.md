@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.8.0 — VideoShadows
+
+VideoBot is now **VideoShadows**, the sixth app in the ShadowfetchStudio "Shadow" family. Nothing about how downloads, the queue, clips or transcripts work has changed.
+
+- **New name everywhere:** app, window titles, menus, notifications, dialogs, docs, the command-line tools (`videoshadows`, `videoshadows-desktop`), the Python package (`videoshadows`), the macOS bundle ID (`com.shadowfetchstudio.videoshadows`) and package names (`VideoShadows-<version>-macOS-arm64.*`). The repository moves to `ShadowfetchStudio/videoshadows`.
+- **New icon** matching the Shadow family, built into every macOS icon size from one 1024 px master.
+- **Your VideoBot library comes along, untouched.** On first launch VideoShadows copies `~/Library/Application Support/VideoBot` to `~/Library/Application Support/VideoShadows`, checks the copy (file count and sizes, database checksums and an SQLite integrity check) and only then uses it. The VideoBot folder is never moved, changed or deleted. Window/panel preferences are copied the same way. If VideoBot is still running, or the copy cannot be verified, VideoShadows says so and does not start with an empty library.
+- **Old media folders keep working.** `VideoBot-<job-id>` bundles and `.videobot-staging` partial downloads are still recognised for recovery, resume and cleanup. New downloads are saved as `VideoShadows-<job-id>`.
+- **VideoBot's background queue** is detected. VideoShadows offers to disable it (its file is kept) and will not run its own background queue alongside it.
+- `VIDEOSHADOWS_HOME` relocates application data; `VIDEOBOT_HOME` is still honoured. `VIDEOSHADOWS_SKIP_MIGRATION=1` skips the copy.
+- Build and install tooling: `scripts/build.py --build-dir/--dist-dir`, `scripts/sign_macos.sh` (Apple Development identity when available, otherwise ad hoc) and `scripts/install.sh` (staged copy, verified swap, keeps `.previous` until success).
+
+Earlier entries below describe the app under its previous name, VideoBot.
+
 ## 2.7.0 — Apple-Native macOS UI, Speed & Security Polish (macOS Apple silicon only)
 
 - **Apple-Native macOS Interface & Workflow:**

@@ -1637,12 +1637,16 @@ class MainWindow(QMainWindow):
             self,
             "Background queue",
             "Runs due jobs every minute while logged in, even with the window closed. Requires the app in Applications. Session cookies are unavailable.",
-            ["Enable", "Disable"],
+            ["Enable", "Disable"]
+            + (["Disable old VideoBot background queue"] if background.legacy_agent_active() else []),
             0,
             False,
         )
         if ok:
             try:
+                if choice.startswith("Disable old"):
+                    background.disable_legacy_agent()
+                    return self.status.setText("VideoBot's background queue disabled. Its settings file was kept.")
                 background.install(self.store.path) if choice == "Enable" else background.disable()
                 self.status.setText("Background queue " + choice.lower() + "d.")
             except Exception as exc:
@@ -1981,6 +1985,40 @@ class MainWindow(QMainWindow):
         event.accept()
 
 
+def adopt_videobot_library(interactive=True):
+    """First launch: copy (never move) a VideoBot library into VideoShadows. False means do not start."""
+    from . import background
+    from .migration import migrate_on_launch
+
+    result = migrate_on_launch()
+    if not result.ok:
+        # Starting anyway would create an empty library and the copy would never be attempted again.
+        if interactive:
+            QMessageBox.warning(None, "VideoShadows", result.message)
+        else:
+            print(result.message, file=sys.stderr)
+        return False
+    if interactive and result.status == "migrated":
+        QMessageBox.information(
+            None, "Welcome to VideoShadows", "VideoShadows was previously called VideoBot.\n\n" + result.message
+        )
+    if interactive and background.legacy_agent_active():
+        answer = QMessageBox.question(
+            None,
+            "VideoBot background queue",
+            "VideoBot's background queue is still enabled and keeps running the old VideoBot library. "
+            "Running it beside VideoShadows could download the same items twice.\n\n"
+            "Disable VideoBot's background queue now? Its settings file is kept, and you can enable "
+            "VideoShadows' own background queue in Settings.",
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            try:
+                background.disable_legacy_agent()
+            except Exception as exc:
+                QMessageBox.warning(None, "VideoShadows", redact(exc))
+    return True
+
+
 def main():
     configure_tool_path()
     if len(sys.argv) > 2 and sys.argv[1] == "--worker-task":
@@ -1997,6 +2035,8 @@ def main():
     app.setFont(QFont(".AppleSystemUIFont", 13))
     app.setApplicationName("VideoShadows")
     app.setOrganizationName("ShadowfetchStudio")
+    if not adopt_videobot_library(interactive=not smoke_image):
+        return 1
     window = MainWindow()
     window.show()
     if smoke_image:
