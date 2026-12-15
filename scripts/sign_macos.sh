@@ -40,26 +40,30 @@ if [[ -x "$ENGINE/videoshadows-engine" ]]; then
   # No --deep: each item is signed once, deepest first, with the right entitlements.
   ENGINE_ENT="$ROOT/packaging/native/engine.entitlements"
   APP_ENT="$ROOT/packaging/native/app.entitlements"
-  sign() { codesign --force --sign "$IDENTITY" --timestamp=none --options runtime "$@"; }
+  # Quiet unless codesign fails ("replacing existing signature" is expected for every item).
+  sign() {
+    local out
+    out="$(codesign --force --sign "$IDENTITY" --timestamp=none --options runtime "$@" 2>&1)" || { echo "$out" >&2; return 1; }
+  }
   count=0
   # Plain Mach-O files (dylibs, .so modules, helper executables), deepest paths first.
   deepest_first() { awk -F/ '{print NF "\t" $0}' | sort -t$'\t' -k1,1nr | cut -f2-; }
   while IFS= read -r file; do
     if file -b "$file" | grep -q 'Mach-O'; then
       if [[ -x "$file" && "$file" != *.dylib && "$file" != *.so ]]; then
-        sign --entitlements "$ENGINE_ENT" "$file" >/dev/null
+        sign --entitlements "$ENGINE_ENT" "$file"
       else
-        sign "$file" >/dev/null
+        sign "$file"
       fi
       count=$((count + 1))
     fi
   done < <(find "$ENGINE" -type f | deepest_first)
   # Nested bundles (if any), deepest first.
   while IFS= read -r bundle; do
-    sign --entitlements "$ENGINE_ENT" "$bundle" >/dev/null
+    sign --entitlements "$ENGINE_ENT" "$bundle"
     count=$((count + 1))
   done < <(find "$ENGINE" -type d \( -name '*.app' -o -name '*.framework' \) | deepest_first)
-  sign --entitlements "$ENGINE_ENT" "$ENGINE/videoshadows-engine" >/dev/null
+  sign --entitlements "$ENGINE_ENT" "$ENGINE/videoshadows-engine"
   sign --entitlements "$APP_ENT" "$APP"
   echo "Signed $count nested items with the hardened runtime."
 else
