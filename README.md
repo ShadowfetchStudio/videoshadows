@@ -31,6 +31,7 @@ It is part of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows,
 | Import addresses from a text file | ⌘O |
 | Inspect addresses | ⌘↩ |
 | Quick Download (inspect, queue and download) | ⇧⌘↩ |
+| Download the checked results | ⇧⌘D |
 | Paste addresses | ⇧⌘V |
 | Discover / Queue / Library / Clips / Transcripts | ⌘1 … ⌘5 |
 | Search | ⌘F |
