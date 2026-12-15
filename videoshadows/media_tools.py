@@ -108,6 +108,22 @@ def relink(store, ids, root, cancel, emit):
     return results
 
 
+def clip_progress(path, length):
+    """Whole-percent encoding progress from an ffmpeg ``-progress`` file, or None when not known yet."""
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")[-4096:]
+    except OSError:
+        return None
+    values = [line.split("=", 1)[1] for line in text.splitlines() if line.startswith("out_time_us=")]
+    if not values or length <= 0:
+        return None
+    try:
+        seconds = int(values[-1]) / 1_000_000
+    except ValueError:
+        return None
+    return max(0, min(99, int(seconds / length * 100)))
+
+
 def create_clip(store, job_id, start, end, destination, cancel, emit, name=None):
     if not all(math.isfinite(t) for t in (start, end)) or not 0 <= start < end:
         raise ValueError("Clip markers must be finite, with Out after In.")
@@ -126,6 +142,8 @@ def create_clip(store, job_id, start, end, destination, cancel, emit, name=None)
     final = destination / ("VideoShadows-" + new_id)
     work.mkdir()
     output = work / ("clip.m4a" if audio_only else "clip.mp4")
+    progress_file = work / ".progress"
+    last_percent = [-1]
     try:
 
         def guard():
@@ -133,6 +151,10 @@ def create_clip(store, job_id, start, end, destination, cancel, emit, name=None)
                 raise OSError("Clip stopped to preserve the free-space reserve.")
             if output.exists() and output.stat().st_size > job["options"].get("max_bytes", 10 * 1024**3):
                 raise OSError("Clip exceeded the configured output size limit.")
+            percent = clip_progress(progress_file, end - start)
+            if percent is not None and percent != last_percent[0]:
+                last_percent[0] = percent
+                emit("progress", phase="Encoding marked clip", percent=percent)
 
         emit("phase", phase="Encoding marked clip")
         codec = ["-vn", "-map", "0:a:0", "-c:a", "aac", "-b:a", "192k"] if audio_only else H264_ARGS
@@ -147,10 +169,13 @@ def create_clip(store, job_id, start, end, destination, cancel, emit, name=None)
             *codec,
             "-movflags",
             "+faststart",
+            "-progress",
+            str(progress_file),
             str(output),
         ]
         run_checked(cmd, cancel, timeout=86400, guard=guard)
         guard()
+        progress_file.unlink(missing_ok=True)
         media_probe(output, cancel, audio_only=audio_only)
         _, original = bundle_files(job)
         record = file_record(output, cancel)

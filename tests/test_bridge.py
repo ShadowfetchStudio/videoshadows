@@ -163,6 +163,8 @@ def test_inspect_add_run_clip_and_transcript_flow(client, media_site, tmp_path):
     clip = client.ok("media.clip", id=job["id"], start=0.1, end=0.6, destination=str(tmp_path / "clips"))["task"]
     assert client.wait_finished(clip)["status"] == "completed"
     assert any(j["is_clip"] for j in client.ok("jobs.list")["jobs"])
+    phases = [e["data"] for e in client.events(clip) if e["data"].get("type") == "progress"]
+    assert all(0 <= e["percent"] <= 99 for e in phases)
     verify = client.ok("library.verify", ids=[job["id"]])["task"]
     assert client.wait_finished(verify)["status"] == "completed"
     assert any(e["data"].get("type") == "verification" and e["data"]["ok"] for e in client.events(verify))
@@ -352,3 +354,14 @@ def test_parent_watchdog_cancels(monkeypatch):
     assert runtime.Cancellation().cancelled()
     runtime._watched_parent = None
     assert not runtime.Cancellation().cancelled()
+
+
+def test_clip_progress_reads_ffmpeg_progress_file(tmp_path):
+    from videoshadows.media_tools import clip_progress
+
+    progress = tmp_path / "p"
+    assert clip_progress(progress, 10) is None
+    progress.write_text("frame=1\nout_time_us=2500000\nprogress=continue\nout_time_us=5000000\n")
+    assert clip_progress(progress, 10) == 50
+    progress.write_text("out_time_us=N/A\n")
+    assert clip_progress(progress, 10) is None
