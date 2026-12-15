@@ -258,6 +258,12 @@ public struct HelloInfo: Codable, Sendable, Equatable {
         case ready, migration, pid, database
         case protocolVersion = "protocol", engineVersion = "engine_version", dataDir = "data_dir"
     }
+
+    public init(protocolVersion: Int, engineVersion: String, dataDir: String, database: String, ready: Bool,
+                migration: MigrationInfo? = nil, pid: Int? = nil) {
+        self.protocolVersion = protocolVersion; self.engineVersion = engineVersion; self.dataDir = dataDir
+        self.database = database; self.ready = ready; self.migration = migration; self.pid = pid
+    }
 }
 
 public struct ToolsStatus: Codable, Sendable, Equatable {
@@ -366,6 +372,13 @@ public enum Format {
     public static func duration(_ seconds: Double?) -> String {
         guard let seconds, seconds.isFinite, seconds > 0 else { return "—" }
         let s = Int(seconds.rounded())
+        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    /// A playhead position such as "0:04" or "1:02:05" (zero is a valid position, unlike a duration).
+    public static func clock(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "0:00" }
+        let s = Int(seconds)
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
 
