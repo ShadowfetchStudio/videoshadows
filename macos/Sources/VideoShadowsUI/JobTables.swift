@@ -224,7 +224,7 @@ struct ScheduleSheet: View {
                 Stepper("Priority: \(priority)", value: $priority, in: -100...100)
                     .monospacedDigit()
             } footer: {
-                Text("Higher numbers download first.")
+                Text("Higher numbers download first.").formFooter()
             }
             Section {
                 Toggle("Start later", isOn: $later)
@@ -232,7 +232,7 @@ struct ScheduleSheet: View {
                     DatePicker("Earliest start", selection: $start, in: Date()..., displayedComponents: [.date, .hourAndMinute])
                 }
             } footer: {
-                Text(later ? "VideoShadows starts these items at this time if it is open, or if the background queue is on." : "Items start as soon as the queue runs.")
+                Text(later ? "VideoShadows starts these items at this time if it is open, or if the background queue is on." : "Items start as soon as the queue runs.").formFooter()
             }
         }
         .formStyle(.grouped)

@@ -127,14 +127,14 @@ struct DiscoverView: View {
                     .padding(.vertical, 8)
                 }
                 Table(shown, selection: $focused, sortOrder: $sortOrder) {
-                    TableColumn("") { (candidate: Candidate) in
+                    TableColumn("Save") { (candidate: Candidate) in
                         Toggle("Save", isOn: Binding(
                             get: { model.checkedCandidates.contains(candidate.ref) },
                             set: { if $0 { model.checkedCandidates.insert(candidate.ref) } else { model.checkedCandidates.remove(candidate.ref) } }))
                             .labelsHidden()
                             .accessibilityLabel("Save \(candidate.displayTitle)")
                     }
-                    .width(28)
+                    .width(40)
                     TableColumn("Title", value: \.title) { (candidate: Candidate) in
                         VStack(alignment: .leading) {
                             Text(candidate.displayTitle).lineLimit(1)

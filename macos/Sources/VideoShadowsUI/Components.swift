@@ -327,7 +327,7 @@ struct LimitsForm: View {
         } header: {
             Text("Limits and safety")
         } footer: {
-            Text("Downloads stop before they break these limits, so a large playlist can’t fill your disk.")
+            Text("Downloads stop before they break these limits, so a large playlist can’t fill your disk.").formFooter()
         }
     }
 }
@@ -371,3 +371,10 @@ enum Panels {
     }
 }
 
+
+extension View {
+    /// Section footers in grouped forms read as leading-aligned notes, like System Settings.
+    func formFooter() -> some View {
+        font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

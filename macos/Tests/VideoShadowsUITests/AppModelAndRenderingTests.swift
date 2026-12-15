@@ -24,6 +24,18 @@ struct AppModelTests {
         #expect(model.activities.isEmpty)
     }
 
+    /// Regression: a row selected in Queue stayed selected after switching to Library, so the
+    /// inspector said "2 Items Selected" with one visible row and commands acted on hidden items.
+    @Test func changingSectionClearsTheRowSelection() {
+        let model = Fixtures.model(selection: .queue)
+        model.selectedJobs = Set(model.jobs.prefix(1).map(\.id))
+        #expect(!model.selectedJobs.isEmpty)
+        model.selection = .queue
+        #expect(!model.selectedJobs.isEmpty, "re-selecting the same section keeps the selection")
+        model.selection = .library
+        #expect(model.selectedJobs.isEmpty)
+    }
+
     @Test func engineRestartClearsRunningState() {
         let model = Fixtures.model()
         #expect(model.isQueueRunning)

@@ -4,6 +4,7 @@
 //   swift scripts/ax_audit.swift <pid> select-row <n>        select row n of the first table in the front window
 //   swift scripts/ax_audit.swift <pid> press <name>          press the first control whose title/description matches
 //   swift scripts/ax_audit.swift <pid> set-text <text>       put text into the first multi-line text area
+//   swift scripts/ax_audit.swift <pid> set-field <name> <text> set a text/search field found by name or placeholder
 //   swift scripts/ax_audit.swift <pid> tree                  dump the front window's tree (roles and names)
 import ApplicationServices
 import Foundation
@@ -35,7 +36,9 @@ func walk(_ e: AXUIElement, depth: Int = 0, visit: (AXUIElement, Int) -> Bool) {
     guard depth < 60, visit(e, depth) else { return }
     for c in children(e) { walk(c, depth: depth + 1, visit: visit) }
 }
-let windows = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+// AX_WINDOW=<title substring> picks a window; otherwise the frontmost one is used.
+let allWindows = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+let windows = ProcessInfo.processInfo.environment["AX_WINDOW"].map { want in allWindows.filter { string($0, kAXTitleAttribute).contains(want) } } ?? allWindows
 guard let window = windows.first else { print("no windows"); exit(3) }
 
 switch args[2] {
@@ -91,6 +94,23 @@ case "press":
         }
     }
     print(done ? "pressed" : "not found"); exit(done ? 0 : 1)
+case "set-field":
+    var done = false
+    for w in windows where !done {
+        walk(w) { e, _ in
+            guard !done else { return false }
+            let role = string(e, kAXRoleAttribute)
+            if [kAXTextFieldRole, "AXSearchField", kAXComboBoxRole].contains(role),
+               name(e) == args[3] || string(e, kAXPlaceholderValueAttribute) == args[3] {
+                AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+                AXUIElementSetAttributeValue(e, kAXValueAttribute as CFString, args[4] as CFString)
+                AXUIElementPerformAction(e, kAXConfirmAction as CFString)
+                done = true
+            }
+            return !done
+        }
+    }
+    print(done ? "set" : "no field"); exit(done ? 0 : 1)
 case "set-text":
     var done = false
     walk(window) { e, _ in

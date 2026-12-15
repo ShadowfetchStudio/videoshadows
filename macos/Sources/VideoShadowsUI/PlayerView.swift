@@ -386,7 +386,14 @@ struct PlayerView: View {
 
     private var controls: some View {
         VStack(spacing: 8) {
-            Timeline(model: model)
+            HStack(spacing: 8) {
+                Timeline(model: model)
+                Text("\(Format.timecode(model.currentTime)) / \(Format.timecode(model.duration))")
+                    .font(.callout.monospaced())
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel("Time \(Format.clock(model.currentTime)) of \(Format.clock(model.duration))")
+            }
             HStack(spacing: 8) {
                 Button {
                     model.togglePlay()
@@ -395,13 +402,9 @@ struct PlayerView: View {
                 }
                 .help("Play or pause (Space)")
                 .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
-                Text("\(Format.timecode(model.currentTime)) / \(Format.timecode(model.duration))")
-                    .font(.callout.monospaced())
-                    .lineLimit(1)
-                    .fixedSize()
-                    .accessibilityLabel("Time \(Format.duration(model.currentTime)) of \(Format.duration(model.duration))")
                 Spacer()
                 Button("Mark In", systemImage: "chevron.left.to.line") { model.setIn() }
+                    .fixedSize()
                     .help("Set the clip start to the playhead (I)")
                 TextField("In", value: $model.markIn, format: .number.precision(.fractionLength(0...3)))
                     .frame(width: 72).monospacedDigit()
@@ -412,6 +415,7 @@ struct PlayerView: View {
                     .onSubmit { model.saveMarkers() }
                     .accessibilityLabel("Out point, seconds")
                 Button("Mark Out", systemImage: "chevron.right.to.line") { model.setOut() }
+                    .fixedSize()
                     .help("Set the clip end to the playhead (O)")
             }
             .labelStyle(.titleAndIcon)
@@ -552,7 +556,7 @@ struct TranscriptPanel: View {
             } header: {
                 Text("Transcribe")
             } footer: {
-                Text("Speech is turned into text on this Mac. Nothing is uploaded.")
+                Text("Speech is turned into text on this Mac. Nothing is uploaded.").formFooter()
             }
             Section {
                 if model.transcribeTask != nil {

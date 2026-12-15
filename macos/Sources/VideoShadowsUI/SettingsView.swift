@@ -147,7 +147,7 @@ struct TranscriptionSettings: View {
             } header: {
                 Text("Speech to text")
             } footer: {
-                Text("Transcription runs on this Mac. Without a Metal model, VideoShadows uses faster-whisper on the CPU; models download only when you allow it in the player.")
+                Text("Transcription runs on this Mac. Without a Metal model, VideoShadows uses faster-whisper on the CPU; models download only when you allow it in the player.").formFooter()
             }
             Section("Search") {
                 Text("Search every transcript from Transcripts in the sidebar (⌘5). Whole-word search uses an index and stays fast on large libraries.")
@@ -173,7 +173,7 @@ struct BackgroundSettings: View {
             } header: {
                 Text("Background queue")
             } footer: {
-                Text("A small background task starts scheduled downloads and checks watched sources. It only works when VideoShadows is in the Applications folder.")
+                Text("A small background task starts scheduled downloads and checks watched sources. It only works when VideoShadows is in the Applications folder.").formFooter()
             }
             if model.background?.legacyActive == true {
                 Section {
@@ -181,7 +181,7 @@ struct BackgroundSettings: View {
                         .foregroundStyle(.orange)
                     Button("Turn Off VideoBot’s Background Queue") { Task { await model.disableLegacyBackground() } }
                 } footer: {
-                    Text("This unloads VideoBot’s task. Its files are left in place.")
+                    Text("This unloads VideoBot’s task. Its files are left in place.").formFooter()
                 }
             }
             Section {
@@ -193,25 +193,29 @@ struct BackgroundSettings: View {
                         Text("Every \(Self.interval(watch.minutes))").foregroundStyle(.secondary)
                     }
                 }
-                HStack {
-                    TextField("Channel or playlist address", text: $watchURL)
-                    Picker("Every", selection: $minutes) {
-                        Text("Hour").tag(60)
-                        Text("6 hours").tag(360)
-                        Text("Day").tag(1440)
-                        Text("Week").tag(10080)
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("Address", text: $watchURL, prompt: Text("Channel or playlist address"))
+                        .labelsHidden()
+                    HStack {
+                        Picker("Check every", selection: $minutes) {
+                            Text("Hour").tag(60)
+                            Text("6 hours").tag(360)
+                            Text("Day").tag(1440)
+                            Text("Week").tag(10080)
+                        }
+                        .fixedSize()
+                        Spacer()
+                        Button("Add Source") {
+                            let url = watchURL
+                            Task { if await model.addWatch(url: url, minutes: minutes) { watchURL = "" } }
+                        }
+                        .disabled(watchURL.isEmpty || model.watches.count >= 25)
                     }
-                    .fixedSize()
-                    Button("Add") {
-                        let url = watchURL
-                        Task { if await model.addWatch(url: url, minutes: minutes) { watchURL = "" } }
-                    }
-                    .disabled(watchURL.isEmpty || model.watches.count >= 25)
                 }
             } header: {
                 Text("Watched sources")
             } footer: {
-                Text("New items from up to 25 public sources are queued with your current download settings. Needs the background queue.")
+                Text("New items from up to 25 public sources are queued with your current download settings. Needs the background queue.").formFooter()
             }
         }
         .formStyle(.grouped)
@@ -249,7 +253,7 @@ struct ToolsSettings: View {
             } header: {
                 Text("Helper tools")
             } footer: {
-                Text("FFmpeg and ffprobe are required for downloading, clipping and checks. Deno or Node lets some sites be read correctly.")
+                Text("FFmpeg and ffprobe are required for downloading, clipping and checks. Deno or Node lets some sites be read correctly.").formFooter()
             }
             if let tools = model.tools, !tools.missing.isEmpty {
                 Section("How to fix") {
@@ -280,7 +284,7 @@ struct ToolsSettings: View {
                 }
                 Button("Check Again") { Task { await model.runDiagnostics() } }
             } footer: {
-                Text("Automatic looks in Homebrew, /usr/local/bin, ~/.local/bin and ~/.deno/bin.")
+                Text("Automatic looks in Homebrew, /usr/local/bin, ~/.local/bin and ~/.deno/bin.").formFooter()
             }
         }
         .formStyle(.grouped)
@@ -310,7 +314,7 @@ struct PrivacySettings: View {
             } header: {
                 Text("Sign-in for this session")
             } footer: {
-                Text("Only needed for videos you can watch when signed in. These choices last until you quit and are never saved, logged or put in presets. Reading Safari cookies may need Full Disk Access.")
+                Text("Only needed for videos you can watch when signed in. These choices last until you quit and are never saved, logged or put in presets. Reading Safari cookies may need Full Disk Access.").formFooter()
             }
             if model.auth.cookieBrowser == "safari" {
                 Section {
@@ -370,7 +374,7 @@ struct AdvancedSettings: View {
             } header: {
                 Text("Diagnostics")
             } footer: {
-                Text("Reports never include cookies, passwords or full web addresses.")
+                Text("Reports never include cookies, passwords or full web addresses.").formFooter()
             }
         }
         .formStyle(.grouped)

@@ -130,7 +130,11 @@ public final class AppModel {
     public private(set) var verification: [String: Bool] = [:]
 
     // UI state
-    public var selection: SidebarItem? = .discover
+    /// The sidebar section. Changing it clears the row selection, so the inspector and the
+    /// selection commands never act on items that are not visible in the new section.
+    public var selection: SidebarItem? = .discover {
+        didSet { if selection != oldValue { selectedJobs = [] } }
+    }
     public var searchText = ""
     public var queueFilter: QueueFilter = .active
     public var selectedJobs: Set<String> = []
@@ -153,6 +157,7 @@ public final class AppModel {
     private var thumbnailOrder: [String] = []
     private var listenTask: Task<Void, Never>?
     private var schedulerTask: Task<Void, Never>?
+    private var wakeObserver: (any NSObjectProtocol)?
     private var refreshPending = false
     private var taskWaiters: [String: CheckedContinuation<String, Never>] = [:]
     private var taskResults: [String: JSONValue] = [:]
@@ -176,6 +181,15 @@ public final class AppModel {
             try await engine.start()
         } catch {
             post(.error, "VideoShadows could not start its engine.", error.localizedDescription)
+        }
+        if wakeObserver == nil {
+            // After sleep the network and disks may have changed: refresh, and let the scheduler pick up due items.
+            wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    await self?.refreshJobs()
+                    await self?.refreshTools()
+                }
+            }
         }
         if schedulerTask == nil {
             schedulerTask = Task { [weak self] in
