@@ -34,6 +34,10 @@ LEGACY_NAME, NEW_NAME = "VideoBot", "VideoShadows"
 LEGACY_DOMAIN, NEW_DOMAIN = "com.shadowfetchstudio.videobot", "com.shadowfetchstudio.videoshadows"
 MARKER = "migrated-from-videobot.json"
 SKIP_ENV = "VIDEOSHADOWS_SKIP_MIGRATION"
+# defaults(1) talks to cfprefsd for the logged-in user and ignores $HOME, so a launch under a temporary
+# HOME (tests, smoke runs) would still read/write the real preference domains. This switch prevents that.
+SKIP_PREFERENCES_ENV = "VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION"
+_default_runner = subprocess.run  # tests replace this with a guard; real launches use defaults(1)
 SQLITE_SUFFIXES = (".sqlite3", ".sqlite", ".db")
 
 
@@ -213,7 +217,7 @@ def _defaults_export(domain, runner):
 
 def migrate_preferences(old=LEGACY_DOMAIN, new=NEW_DOMAIN, *, runner=None) -> str:
     """Copy macOS preferences once, only while the new domain is empty. Returns a short status."""
-    runner = runner or subprocess.run
+    runner = runner or _default_runner
     old_values = _defaults_export(old, runner)
     if not old_values:
         return "not-needed"
@@ -238,7 +242,11 @@ def migrate_on_launch(*, runner=None, legacy_running=None) -> MigrationResult:
         return MigrationResult("explicit-home", "", str(explicit_home()))
     result = migrate_data(platform_data_dir(LEGACY_NAME), target, legacy_running=legacy_running)
     # Preferences are handled on the first launch only (before the VideoShadows data folder exists).
-    if result.status in ("migrated", "not-needed") and sys.platform == "darwin":
+    if (
+        result.status in ("migrated", "not-needed")
+        and sys.platform == "darwin"
+        and not os.environ.get(SKIP_PREFERENCES_ENV)
+    ):
         try:
             result.preferences = migrate_preferences(runner=runner)
         except Exception as exc:  # Preferences are cosmetic (window/panel state); never block launch.

@@ -172,6 +172,7 @@ def test_source_changing_during_copy_fails(tmp_path, monkeypatch):
 
 
 def test_first_launch_with_temp_home_migrates_data_and_preferences(tmp_path, monkeypatch):
+    monkeypatch.delenv(migration.SKIP_PREFERENCES_ENV)
     home = tmp_path / "home"
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setattr(sys, "platform", "darwin")
@@ -194,6 +195,16 @@ def test_first_launch_with_temp_home_migrates_data_and_preferences(tmp_path, mon
     second = migration.migrate_on_launch(runner=prefs, legacy_running=never_running)
     assert second.status == "already-present" and prefs.calls == []
     assert (support / "VideoBot/queue.sqlite3").exists()
+
+
+def test_preferences_skip_switch_and_guard(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    prefs = FakeDefaults({migration.LEGACY_DOMAIN: {"a": 1}})
+    assert migration.migrate_on_launch(runner=prefs, legacy_running=never_running).preferences == ""
+    assert prefs.calls == [], "VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION (set by conftest) is honoured"
+    with pytest.raises(AssertionError, match="real preferences tool"):
+        migration.migrate_preferences()
 
 
 def test_preferences_never_overwrite_existing_values():

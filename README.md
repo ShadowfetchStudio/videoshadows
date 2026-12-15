@@ -76,7 +76,7 @@ On its first launch (desktop app or CLI), VideoShadows looks for VideoBot's data
 - If the copy fails verification, nothing is used and VideoBot's files stay as they were; the reason is shown.
 - Existing `VideoBot-<job-id>` media folders and `.videobot-staging` partial downloads keep working (recovery, resume, cleanup). New downloads are saved as `VideoShadows-<job-id>`.
 - If you enabled VideoBot's background queue, VideoShadows offers to disable it (Settings → Background Queue… → Disable old VideoBot background queue). This stops it and keeps launchd from loading it again; its file in `~/Library/LaunchAgents` is kept. VideoShadows will not enable its own background queue while VideoBot's is still running.
-- To skip the copy, set `VIDEOSHADOWS_SKIP_MIGRATION=1` or choose a folder with `VIDEOSHADOWS_HOME`.
+- To skip the copy, set `VIDEOSHADOWS_SKIP_MIGRATION=1` or choose a folder with `VIDEOSHADOWS_HOME`. `VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION=1` skips only the preferences copy (useful when testing under a temporary `HOME`, which `defaults` ignores).
 - Once you are happy with VideoShadows you can delete VideoBot and its folder yourself; VideoShadows never does.
 
 ## Desktop workflow

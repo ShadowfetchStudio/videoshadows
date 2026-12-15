@@ -20,6 +20,21 @@ if "PLAYWRIGHT_BROWSERS_PATH" not in os.environ and _real_browsers.is_dir():
 os.environ["HOME"] = tempfile.mkdtemp(prefix="videoshadows-test-home-")
 for _key in ("VIDEOSHADOWS_HOME", "VIDEOBOT_HOME", "VIDEOSHADOWS_SKIP_MIGRATION"):
     os.environ.pop(_key, None)
+# defaults(1) ignores HOME: subprocesses (e.g. run.py smoke launches) must not copy real preferences.
+os.environ["VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION"] = "1"
+
+
+@pytest.fixture(autouse=True)
+def _no_real_preference_domains(monkeypatch):
+    """In-process code must pass a fake runner; reaching the real defaults(1) fails the test."""
+    from videoshadows import migration
+
+    def guard(cmd, *args, **kwargs):
+        raise AssertionError(f"test tried to run the real preferences tool: {cmd}")
+
+    monkeypatch.setattr(migration, "_default_runner", guard)
+
+
 for _key in ("NO_PROXY", "no_proxy"):
     _existing = [item.strip() for item in os.environ.get(_key, "").split(",") if item.strip()]
     for _host in ("127.0.0.1", "localhost"):
