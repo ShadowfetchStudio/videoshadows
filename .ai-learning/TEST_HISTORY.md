@@ -1,0 +1,15 @@
+# Test history
+
+| Date | Commit | Command | Result |
+|---|---|---|---|
+| 2026-12-15 | d690d28 (VideoBot 2.7.0, baseline) | `HOME=<tmp> PLAYWRIGHT_BROWSERS_PATH=0 QT_QPA_PLATFORM=offscreen pytest -q` | 85 passed, 1 skipped (Metal test, needs `whisper-cli` + model), 63.7 s |
+| 2026-12-15 | d690d28 | `ruff check videobot tests`; `ruff format --check videobot tests run.py` | clean; 29 files formatted |
+| 2026-12-15 | 387cd31 (rename only, checked from an index export) | same pytest | 85 passed, 1 skipped |
+| 2026-12-15 | 2.8.0 final | `PLAYWRIGHT_BROWSERS_PATH=0 QT_QPA_PLATFORM=offscreen pytest -q` (conftest isolates HOME) | 102 passed, 1 skipped (same Metal test), 46.5 s |
+| 2026-12-15 | 2.8.0 | `ruff check videoshadows tests`; `ruff format --check videoshadows tests run.py` | clean |
+| 2026-12-15 | 8126424 build | `scripts/package_smoke.py <scratch>/VideoShadows.app` under a temp HOME | passed: packaged GUI, player, clip, transcription (tiny model), browser inspection, native download |
+| 2026-12-15 | 8126424 build | frozen app `--smoke-ui` under a temp HOME holding a generated VideoBot library | migrated: 1 file, 77,824 bytes, integrity ok, 5 jobs + Dark theme visible; source SHA-256 unchanged |
+| 2026-12-15 | 8126424 build | `scripts/install.sh` with `INSTALL_DIR=<scratch>` | fresh install, reinstall, refuse while running (exit 3), `--force` replace, restore after interrupted install, missing bundle (exit 1): all as designed |
+| 2026-12-15 | 8126424 build | `codesign --verify --deep --strict` after `scripts/sign_macos.sh` | valid; Authority "Apple Development: Created via API (3RCC44MNJ5)", TeamIdentifier MJ53Q33F9P. `spctl -a` rejects (expected: not Developer ID/notarized) |
+
+New tests in 2.8.0: `tests/test_migration.py` (17): copy + verify + untouched source, uncheckpointed WAL, existing target never overwritten, nothing to migrate, running VideoBot blocks, corrupt DB fails cleanly, source changing mid-copy fails, temp-HOME first launch incl. preferences and second launch no-op, preference skip switch + guard, preferences never overwrite, env overrides, CLI exit 2 when blocked, legacy agent detect/disable/keep plist, new agent refused while old loaded, legacy staging resume/cleanup, legacy bundle recovery, real `defaults export` of a missing domain (read-only).
