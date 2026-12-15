@@ -53,13 +53,34 @@ class Cancelled(Exception):
     pass
 
 
+PARENT_ENV = "VIDEOSHADOWS_PARENT_PID"
+_watched_parent = None
+
+
+def watch_parent():
+    """Worker processes started by the bridge stop when the bridge disappears (no orphaned downloads).
+
+    The bridge sets VIDEOSHADOWS_PARENT_PID to its own pid. A worker remembers it, then hands its own pid
+    to any nested worker it starts, so every level watches its direct parent.
+    """
+    global _watched_parent
+    value = os.environ.get(PARENT_ENV, "")
+    if value.isdigit():
+        _watched_parent = int(value)
+        os.environ[PARENT_ENV] = str(os.getpid())
+
+
+def parent_gone():
+    return _watched_parent is not None and os.getppid() != _watched_parent
+
+
 class Cancellation:
     def __init__(self, path=None):
         self.path = Path(path) if path else None
         self.event = threading.Event()
 
     def cancelled(self):
-        return self.event.is_set() or bool(self.path and self.path.exists())
+        return self.event.is_set() or bool(self.path and self.path.exists()) or parent_gone()
 
     def check(self):
         if self.cancelled():

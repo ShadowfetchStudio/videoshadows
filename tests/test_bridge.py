@@ -1,0 +1,353 @@
+"""JSON-lines bridge used by the native app. Runs against temp databases and the temp HOME from conftest."""
+
+import io
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import psutil
+import pytest
+
+from videoshadows import bridge as bridge_module
+from videoshadows.bridge import Bridge
+from videoshadows.models import Candidate, Options
+from videoshadows.storage import Store
+
+
+class Client:
+    """In-process driver: feeds request lines, collects responses and events."""
+
+    def __init__(self, db):
+        self.out = io.StringIO()
+        self.bridge = Bridge(self.out, db=db)
+        self.count = 0
+        self.seen = 0
+
+    def messages(self):
+        lines = self.out.getvalue().splitlines()
+        return [json.loads(line) for line in lines]
+
+    def call(self, method, **params):
+        self.count += 1
+        rid = f"r{self.count}"
+        self.bridge.handle_line(json.dumps({"v": 1, "id": rid, "method": method, "params": params}))
+        return next(m for m in self.messages() if m.get("id") == rid)
+
+    def ok(self, method, **params):
+        response = self.call(method, **params)
+        assert response["ok"], response
+        return response["result"]
+
+    def events(self, task=None):
+        return [m for m in self.messages() if "event" in m and (task is None or m.get("task") == task)]
+
+    def wait_finished(self, task, timeout=120):
+        end = time.time() + timeout
+        while time.time() < end:
+            done = [e for e in self.events(task) if e["event"] == "task.finished"]
+            if done:
+                return done[0]["data"]
+            time.sleep(0.05)
+        raise AssertionError("task did not finish: " + json.dumps(self.events(task))[-2000:])
+
+
+@pytest.fixture
+def client(tmp_path):
+    c = Client(tmp_path / "queue.sqlite3")
+    c.ok("hello", client="pytest")
+    yield c
+    c.bridge.shutdown()
+
+
+def test_hello_reports_protocol_and_version(client, tmp_path):
+    result = client.ok("hello")
+    assert result["protocol"] == 1 and result["engine_version"] == "3.0.0" and result["ready"]
+    assert result["database"] == str(tmp_path / "queue.sqlite3")
+    assert all(m["v"] == 1 for m in client.messages())
+
+
+def test_requests_are_validated(client):
+    client.bridge.handle_line("not json")
+    client.bridge.handle_line(json.dumps({"id": "x y z"}))
+    bad = [m for m in client.messages() if m.get("id") is None]
+    assert [m["error"]["code"] for m in bad] == ["invalid", "invalid"]
+    assert client.call("no.such")["error"]["code"] == "unknown_method"
+    assert client.call("jobs.retry", ids="abc")["error"]["code"] == "invalid"
+    assert client.call("jobs.retry", ids=["../etc"])["error"]["code"] == "invalid"
+    assert client.call("jobs.organize", ids=["a"], priority=True)["error"]["code"] == "invalid"
+    assert client.call("library.export", path="relative.json")["error"]["code"] == "invalid"
+    assert client.call("settings.set", key="evil", value=1)["error"]["code"] == "invalid"
+    assert client.call("inspect", urls=["file:///etc/passwd"])["error"]["code"] == "invalid"
+    assert client.call("jobs.add", refs=["nope"], options={})["error"]["code"] == "invalid"
+    response = client.call("hello")
+    assert response["ok"]
+    client.bridge.handle_line(json.dumps({"v": 2, "id": "old", "method": "ping"}))
+    assert next(m for m in client.messages() if m.get("id") == "old")["error"]["code"] == "protocol"
+
+
+def test_methods_need_hello_first(tmp_path):
+    c = Client(tmp_path / "q.sqlite3")
+    assert c.call("jobs.list")["error"]["code"] == "not_ready"
+
+
+def test_jobs_list_redacts_signed_urls_and_drops_cookies(client, tmp_path):
+    store = Store(tmp_path / "queue.sqlite3")
+    store.add(Candidate("https://example.com/v.mp4?token=SECRET", title="Signed"), Options(destination=str(tmp_path)))
+    store.close()
+    jobs = client.ok("jobs.list")["jobs"]
+    assert len(jobs) == 1 and jobs[0]["title"] == "Signed"
+    assert "SECRET" not in json.dumps(client.messages())
+    assert "cookie_file" not in jobs[0]["options"] and jobs[0]["status"] == "queued"
+
+
+def test_store_actions_settings_profiles_and_watches(client, tmp_path):
+    store = Store(tmp_path / "queue.sqlite3")
+    job_id, _ = store.add(Candidate("https://example.com/a.mp4"), Options(destination=str(tmp_path)))
+    store.close()
+    client.ok("jobs.organize", ids=[job_id], priority=7, not_before=time.time() + 3600)
+    job = client.ok("jobs.list")["jobs"][0]
+    assert job["priority"] == 7 and job["not_before"] > time.time()
+    client.ok("jobs.remove", ids=[job_id])
+    assert client.ok("jobs.list")["jobs"] == []
+    assert client.ok("jobs.list", include_removed=True)["jobs"][0]["removed"]
+    client.ok("jobs.restore", ids=[job_id])
+    client.ok("jobs.edit", id=job_id, options={"destination": str(tmp_path), "quality": "720"})
+    assert client.ok("jobs.list")["jobs"][0]["options"]["quality"] == "720"
+    client.ok("settings.set", key="notifications", value=False)
+    client.ok("settings.set", key="options", value={"destination": str(tmp_path / "media"), "quality": "1080"})
+    values = client.ok("settings.get", keys=["notifications", "options"])["values"]
+    assert values["notifications"] is False and values["options"]["quality"] == "1080"
+    assert client.call("settings.set", key="options", value={"quality": "999"})["error"]["code"] == "invalid"
+    profiles = client.ok("profiles.list")["profiles"]
+    assert "Editing H.264" in profiles
+    client.ok("profiles.save", name="Mine", options={"destination": str(tmp_path), "audio_only": True})
+    assert client.ok("profiles.list")["profiles"]["Mine"]["audio_only"] is True
+    client.ok("profiles.delete", name="Mine")
+    watches = client.ok("watches.add", url="https://example.com/channel", minutes=60, options={})["watches"]
+    assert watches[0]["url"] == "https://example.com/channel"
+    assert client.call("watches.add", url="https://example.com/x", minutes=1, options={})["error"]["code"] == "invalid"
+    assert client.ok("watches.remove", url="https://example.com/channel")["watches"] == []
+    backup = tmp_path / "backup.sqlite3"
+    assert client.ok("backup.create", path=str(backup))["path"] == str(backup)
+    restored = client.ok("backup.restore", source=str(backup), target=str(tmp_path / "restored.sqlite3"))
+    assert Path(restored["path"]).exists()
+
+
+def test_inspect_add_run_clip_and_transcript_flow(client, media_site, tmp_path):
+    origin, _ = media_site
+    destination = tmp_path / "media"
+    task = client.ok("inspect", urls=[origin + "/single.html"], options={"destination": str(destination)})["task"]
+    finished = client.wait_finished(task)
+    assert finished["status"] in ("completed", "partial"), client.events(task)
+    candidates = [e["data"]["candidate"] for e in client.events(task) if e["data"].get("type") == "candidate"]
+    assert candidates and candidates[0]["ref"].startswith("c")
+    options = {"destination": str(destination), "min_free_bytes": 0, "retries": 0}
+    added = client.ok("jobs.add", refs=[c["ref"] for c in candidates], options=options)
+    assert added["added"] == len(candidates)
+    run = client.ok("queue.run", ids=added["ids"])["task"]
+    assert client.call("queue.run")["error"]["code"] == "busy"
+    assert client.wait_finished(run)["status"] == "completed"
+    job = next(j for j in client.ok("jobs.list")["jobs"] if j["id"] == added["ids"][0])
+    assert job["status"] == "completed" and Path(job["output"]).is_dir()
+    info = client.ok("media.info", id=job["id"])
+    assert Path(info["media"]).is_file() and info["files"][0]["sha256"]
+    assert info["manifest"]["rights_notes"]
+    client.ok("media.markers", id=job["id"], **{"in": 0.1, "out": 0.6})
+    assert client.ok("media.info", id=job["id"])["markers"] == [0.1, 0.6]
+    clip = client.ok("media.clip", id=job["id"], start=0.1, end=0.6, destination=str(tmp_path / "clips"))["task"]
+    assert client.wait_finished(clip)["status"] == "completed"
+    verify = client.ok("library.verify", ids=[job["id"]])["task"]
+    assert client.wait_finished(verify)["status"] == "completed"
+    assert any(e["data"].get("type") == "verification" and e["data"]["ok"] for e in client.events(verify))
+    exported = client.ok("library.export", path=str(tmp_path / "library.csv"))
+    assert exported["count"] >= 1 and (tmp_path / "library.csv").exists()
+    assert client.ok("media.transcript", id=job["id"])["transcript"] is None
+    assert client.ok("transcripts.search", query="anything")["results"] == []
+
+
+def test_task_cancel_stops_a_slow_download(client, slow_server, tmp_path):
+    candidate = Candidate(slow_server + "/slow.mp4", direct=True)
+    ref = client.bridge.remember_candidate(candidate.to_dict())
+    options = {"destination": str(tmp_path / "media"), "min_free_bytes": 0, "retries": 0}
+    ids = client.ok("jobs.add", refs=[ref], options=options)["ids"]
+    task = client.ok("queue.run", ids=ids)["task"]
+    time.sleep(1.5)
+    assert client.ok("task.cancel", task=task)["cancelled"]
+    finished = client.wait_finished(task, timeout=30)
+    assert finished["status"] == "cancelled"
+    assert client.ok("jobs.list")["jobs"][0]["status"] in ("cancelled", "queued", "failed")
+
+
+@pytest.fixture
+def slow_server():
+    class Slow(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(10_000_000))
+            self.end_headers()
+            try:
+                for _ in range(1000):
+                    self.wfile.write(b"\0" * 1000)
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except OSError:
+                pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+def _spawn_bridge(tmp_path):
+    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    return subprocess.Popen(
+        [sys.executable, "-m", "videoshadows.bridge", "--db", str(tmp_path / "queue.sqlite3")],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+
+
+def _read_until(proc, predicate, timeout=60):
+    end = time.time() + timeout
+    while time.time() < end:
+        line = proc.stdout.readline()
+        if not line:
+            break
+        message = json.loads(line)  # stdout carries protocol lines only
+        if predicate(message):
+            return message
+    raise AssertionError("no matching message")
+
+
+def test_subprocess_bridge_protocol_and_clean_exit_on_eof(tmp_path):
+    proc = _spawn_bridge(tmp_path)
+    started = _read_until(proc, lambda m: m.get("event") == "engine.started")
+    assert started["data"]["protocol"] == 1
+    proc.stdin.write(json.dumps({"v": 1, "id": "h", "method": "hello", "params": {}}) + "\n")
+    proc.stdin.flush()
+    assert _read_until(proc, lambda m: m.get("id") == "h")["result"]["ready"]
+    proc.stdin.close()  # the app quit or crashed
+    assert proc.wait(timeout=20) == 0
+
+
+def _descendants(pid):
+    try:
+        return psutil.Process(pid).children(recursive=True)
+    except psutil.NoSuchProcess:
+        return []
+
+
+def test_no_orphan_workers_when_the_bridge_is_killed(tmp_path, slow_server):
+    proc = _spawn_bridge(tmp_path)
+    _read_until(proc, lambda m: m.get("event") == "engine.started")
+    store = Store(tmp_path / "queue.sqlite3")
+    store.add(
+        Candidate(slow_server + "/slow.mp4", direct=True),
+        Options(destination=str(tmp_path / "m"), min_free_bytes=0, retries=0),
+    )
+    store.close()
+    for rid, method in (("h", "hello"), ("run", "queue.run")):
+        proc.stdin.write(json.dumps({"v": 1, "id": rid, "method": method, "params": {}}) + "\n")
+        proc.stdin.flush()
+        _read_until(proc, lambda m, rid=rid: m.get("id") == rid)
+    _read_until(proc, lambda m: m.get("data", {}).get("type") == "job")
+    workers = _descendants(proc.pid)
+    assert workers, "a worker process should be running"
+    os.kill(proc.pid, signal.SIGKILL)
+    proc.wait(timeout=10)
+    gone, alive = psutil.wait_procs(workers, timeout=20)
+    assert not alive, f"orphaned workers: {[p.pid for p in alive]}"
+
+
+def test_sigterm_cancels_tasks_and_exits(tmp_path, slow_server):
+    proc = _spawn_bridge(tmp_path)
+    _read_until(proc, lambda m: m.get("event") == "engine.started")
+    store = Store(tmp_path / "queue.sqlite3")
+    store.add(
+        Candidate(slow_server + "/slow.mp4", direct=True),
+        Options(destination=str(tmp_path / "m"), min_free_bytes=0, retries=0),
+    )
+    store.close()
+    for rid, method in (("h", "hello"), ("run", "queue.run")):
+        proc.stdin.write(json.dumps({"v": 1, "id": rid, "method": method, "params": {}}) + "\n")
+        proc.stdin.flush()
+        _read_until(proc, lambda m, rid=rid: m.get("id") == rid)
+    _read_until(proc, lambda m: m.get("data", {}).get("type") == "job")
+    workers = _descendants(proc.pid)
+    proc.send_signal(signal.SIGTERM)
+    assert proc.wait(timeout=20) == 0
+    gone, alive = psutil.wait_procs(workers, timeout=10)
+    assert not alive
+
+
+def test_first_hello_migrates_a_videobot_library(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    home = Path(os.environ["HOME"]) / "bridge-migration"
+    monkeypatch.setenv("HOME", str(home))
+    old = home / "Library/Application Support/VideoBot"
+    old.mkdir(parents=True)
+    store = Store(old / "queue.sqlite3")
+    store.add(Candidate("https://example.com/a.mp4", title="From VideoBot"), Options(destination=str(tmp_path)))
+    store.close()
+    c = Client(None)
+    monkeypatch.setattr(bridge_module, "data_dir", lambda: home / "Library/Application Support/VideoShadows")
+    result = c.ok("hello")
+    assert result["ready"] and result["migration"]["status"] == "migrated"
+    assert c.ok("jobs.list")["jobs"][0]["title"] == "From VideoBot"
+    assert (old / "queue.sqlite3").exists()
+    c.bridge.shutdown()
+
+
+def test_blocked_migration_keeps_library_closed(tmp_path, monkeypatch):
+    from videoshadows import migration
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    old = home / "Library/Application Support/VideoBot"
+    old.mkdir(parents=True)
+    Store(old / "queue.sqlite3").close()
+    monkeypatch.setattr(migration, "legacy_app_running", lambda: True)
+    c = Client(None)
+    result = c.ok("hello")
+    assert not result["ready"] and result["migration"]["status"] == "blocked"
+    assert c.call("jobs.list")["error"]["code"] == "migration_blocked"
+    assert not (home / "Library/Application Support/VideoShadows").exists()
+
+
+def test_engine_host_dispatch(tmp_path):
+    out = subprocess.run(
+        [sys.executable, "-m", "videoshadows.enginehost", "--db", str(tmp_path / "q.sqlite3"), "list"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert out.returncode == 0, out.stderr
+
+
+def test_parent_watchdog_cancels(monkeypatch):
+    from videoshadows import runtime
+
+    monkeypatch.setattr(runtime, "_watched_parent", None)  # restored to None at teardown
+    monkeypatch.setenv(runtime.PARENT_ENV, "999999")
+    runtime.watch_parent()
+    assert os.environ[runtime.PARENT_ENV] == str(os.getpid())
+    assert runtime.Cancellation().cancelled()
+    runtime._watched_parent = None
+    assert not runtime.Cancellation().cancelled()

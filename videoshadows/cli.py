@@ -8,7 +8,16 @@ from pathlib import Path
 
 from .engine import default_profiles, inspect_urls, resolve_profile, run_pipeline, run_queue
 from .models import Candidate, Options
-from .runtime import Cancelled, Cancellation, configure_tool_path, diagnostics, emit_stdout, public_data, redact
+from .runtime import (
+    Cancelled,
+    Cancellation,
+    configure_tool_path,
+    diagnostics,
+    emit_stdout,
+    public_data,
+    redact,
+    watch_parent,
+)
 from .storage import Store
 
 
@@ -18,6 +27,7 @@ def task(request):
     if request.get("event_path") and sys.stdout is None:
         sys.stdout = open(request["event_path"], "a", buffering=1, encoding="utf-8")
         sys.stderr = sys.stdout
+    watch_parent()
     cancel, action, r, db = Cancellation(request.get("cancel_path")), request["action"], request, request.get("db")
     try:
         if action in {
