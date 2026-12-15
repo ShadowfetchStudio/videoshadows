@@ -1,5 +1,28 @@
 # Architecture
 
+VideoShadows 3 is two programs in one bundle:
+
+- **The app** (`macos/`, Swift 6, SwiftUI, macOS 15+). `VideoShadowsCore` holds the bridge client (`EngineClient`, an actor) and the decoded models; `VideoShadowsUI` holds `AppModel` (`@MainActor @Observable`, the single source of UI state) and the views; the `VideoShadows` executable is the `@main` App. The app never opens the database or runs downloads itself.
+- **The engine** (the Python package, frozen with PyInstaller into `Contents/Resources/engine/videoshadows-engine`). `enginehost.py` is its entry point: `--bridge` serves the JSON-lines protocol in `bridge.py` (see [BRIDGE.md](BRIDGE.md)); `--worker-task` and `--background-queue` are the same worker and LaunchAgent paths 2.x used; anything else is the `videoshadows` CLI.
+
+```
+VideoShadows.app/Contents/MacOS/VideoShadows   (SwiftUI)
+        │ stdin/stdout, one JSON object per line (protocol v1)
+        ▼
+Resources/engine/videoshadows-engine --bridge  (bridge.py → engine, storage, library …)
+        │ spawns per task, cancel file + process tree
+        ▼
+videoshadows-engine --worker-task <request>    (downloads, clips, transcription)
+```
+
+Supervision: `EngineClient` starts the engine with `VIDEOSHADOWS_PARENT_PID`; if the engine exits unexpectedly it is restarted with backoff (0.5, 1, 2, 4, 8 s; the count resets after 60 s of stable running) and the app reports the state. On quit the app closes the engine's stdin, waits up to 8 s, then sends SIGTERM and finally SIGKILL. The engine cancels its tasks on EOF/SIGTERM, and every engine and worker process watches its parent PID, so nothing is left running if the app is killed. The app's own executable forwards `--engine …`, `--worker-task` and `--background-queue` to the embedded engine, so a 2.8 LaunchAgent that points at `Contents/MacOS/VideoShadows` keeps working.
+
+Signing: every nested Mach-O is signed inside-out with the hardened runtime; the engine executables get `packaging/native/engine.entitlements` (JIT and unsigned executable memory for Python/Chromium, library validation off for the bundled dylibs); the app itself gets no entitlements.
+
+The 2.x Qt UI (`app.py`, `player.py`, `table.py`, `videoshadows-desktop`) is deprecated and kept until [PARITY.md](PARITY.md) is fully verified.
+
+## Engine modules
+
 `models.py` defines serializable options and candidates. `discovery.py` selects native extractor enumeration or bounded same-origin Playwright discovery. `storage.py` owns transactional queue state. `downloader.py` owns staged transfers, validation, transformation and publication. `engine.py` coordinates durable jobs. `cli.py` exposes headless operation and a JSON event protocol. `worker.py` supervises a separate process tree for the desktop. `app.py` renders those events and manages selection/profiles/history.
 
 ## States

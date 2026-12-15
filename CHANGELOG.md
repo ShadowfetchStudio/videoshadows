@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.0.0 — A native Mac app
+
+VideoShadows is now a native macOS app built with SwiftUI. The engine that finds, downloads, checks, clips and transcribes media is the same one as before; it now runs inside the app, and your library, presets and settings carry over as they are.
+
+- **Feels like a Mac app.** A sidebar with Discover, Queue, Library, Clips and Transcripts, plus your Projects and Tags. Sortable tables, an inspector that shows where each item came from, its checksums, rights notes and folder, and context menus that match the menu bar. Follows light and dark appearance, and every control has a name for VoiceOver.
+- **Paste and go.** Paste a link into the toolbar (⌘L) and press Return, or drop links onto the window. Pick what to keep, then Download or Queue for Later. Quick Download does everything in one step.
+- **A clearer queue.** Each item shows its state with a symbol and words, a real progress bar with speed and time left, and its schedule. Retry, reorder, schedule, edit and remove from the context menu or the keyboard. Removing asks first and can be undone; your files are never deleted.
+- **A real player.** Videos open in their own window. Space plays and pauses, J/K/L shuttle, I and O mark a range, and ⌘E exports it as a new clip with a progress bar. The transcript sits alongside: click a line to jump there, search it, or correct it (the original is kept).
+- **Search what was said.** Transcripts searches every transcript in your library, and opens the video at the right moment.
+- **Settings in one place,** grouped the macOS way: General, Downloads, Transcription, Background Queue, Tools, Privacy and Advanced. Tools shows whether FFmpeg is installed and how to fix it if not. Browser sign-in for a download lasts only until you quit and is never saved.
+- **Sturdier.** If the engine stops unexpectedly, the app says so, restarts it and carries on; interrupted downloads resume. Quitting stops every download it started, so nothing keeps running in the background by accident.
+- **Faster start, lighter at rest.** First window in about 0.38 s (was 0.44 s), 0 % CPU when idle (was 0.5 %), 167 MB with the engine (was 180 MB).
+- **Coming from 2.8 or VideoBot:** the VideoBot library copy still happens on first launch, exactly as in 2.8. A 2.8 background queue keeps working.
+- **For developers:** the engine speaks a documented JSON-lines protocol (`docs/BRIDGE.md`); `scripts/build_native.sh` builds and signs the app, and `scripts/install.sh` installs it. The old Qt window (`videoshadows-desktop`) is deprecated and will be removed in a later release; see `docs/PARITY.md`.
+
 ## 2.8.0 — VideoShadows
 
 VideoBot is now **VideoShadows**, the sixth app in the ShadowfetchStudio "Shadow" family. Nothing about how downloads, the queue, clips or transcripts work has changed.

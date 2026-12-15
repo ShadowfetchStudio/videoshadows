@@ -14,6 +14,28 @@ python -m build
 
 Use Python 3.12 on an Apple silicon Mac. The test suite runs with a throwaway `HOME` (see `tests/conftest.py`), so it never reads or writes your real VideoShadows or VideoBot library. Tests generate local video with FFmpeg and use local HTTP fixtures; install ffmpeg/ffprobe before running them. Browser fixtures require Playwright Chromium. No private accounts are needed.
 
+## Native app (3.0)
+
+Needs Xcode 16 or later (Swift 6) as well as the Python environment above.
+
+```sh
+# Swift tests (bridge client with a fake engine, crash/restart, app model, offscreen rendering)
+swift test --package-path macos --scratch-path <scratch>/swiftbuild
+
+# Engine + app, signed (Apple Development identity if present, else ad hoc). --out must be outside the repo.
+scripts/build_native.sh --out <scratch>/release --build-dir <scratch>/build
+#   --bundle-id com.shadowfetchstudio.videoshadows.test   use a test identity for any build you launch
+#   --reuse-engine                                       skip PyInstaller when only Swift changed
+#   --no-sign                                            leave signing to a later step
+
+# Install with a staged copy and a verified swap (refuses a running copy unless --force)
+INSTALL_DIR=<scratch>/apps scripts/install.sh --app <scratch>/release/VideoShadows.app
+```
+
+For a development run against the source engine, set `VIDEOSHADOWS_ENGINE_PYTHON=$PWD/.venv/bin/python` (runs `-m videoshadows.bridge`) or `VIDEOSHADOWS_ENGINE=/path/to/videoshadows-engine` before launching the app. Launch only test bundle IDs, under a temporary `HOME` with `VIDEOSHADOWS_HOME` and `VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION=1`: preferences ignore `HOME`, so a launch with the real bundle ID writes to the real preference domain.
+
+Tools for checking a running build: `scripts/ax_audit.swift` (accessibility tree, unnamed-control audit, pressing buttons by name) and `scripts/measure_launch.swift` (time to first window, idle CPU and memory of the app and its engine).
+
 ## Dependencies
 
 `pyproject.toml` declares supported ranges. `requirements-lock.txt` records a universal resolved production environment with hashes. Install it with `python -m pip install --require-hashes -r requirements-lock.txt`, then `python -m pip install --no-deps -e .`. `requirements-dev-lock.txt` locks the build/test tools too. Package CI installs it with `--require-hashes`, then installs the project with `--no-deps --no-build-isolation`. This pins Python dependencies; OS tools and runners can still change, so it is not a claim of byte-for-byte reproducible binaries. Source CI runs the same locked dependencies as package CI. GitHub Actions are pinned to reviewed commit hashes; update the version comments and hashes together, then rerun source and packaged acceptance. Update yt-dlp intentionally and rerun fixtures: source sites change independently of VideoShadows. Do not suppress dependency audit failures without documenting a specific reviewed exception.

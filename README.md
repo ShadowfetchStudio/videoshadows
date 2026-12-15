@@ -1,151 +1,145 @@
 # VideoShadows
 
-**Discover media, choose what to save, and keep a reliable download library.**
+**Find videos, choose what to keep, and build a library you can trust.**
 
-VideoShadows was previously called VideoBot. It is part of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows, VoiceShadows, SnapShadows, WireShadows). See [Coming from VideoBot](#coming-from-videobot).
+VideoShadows is a native Mac app for saving media you are allowed to keep. Paste a link, pick what you want, and VideoShadows downloads it into a tidy library with the source, checksums and rights notes beside every file. Mark a range to export a clip, or transcribe speech on your Mac and search everything that was said.
 
-VideoShadows is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.8 is the rename from VideoBot (with an automatic, non-destructive copy of your VideoBot library); 2.7 introduced an Apple-native macOS sidebar interface with SF Pro typography, adaptive Light/Dark/System themes, color-coded queue status badges, 28× faster in-memory search filtering, and faster static-page discovery — while preserving every inspection, queueing, clipping, transcription, pipeline CLI, and recovery capability.
+It is part of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows, VoiceShadows, SnapShadows, WireShadows). VideoShadows was previously called VideoBot; see [Coming from VideoBot](#coming-from-videobot). Free and open source under the MIT license.
 
-> **Maintained platform: macOS on Apple silicon only.** Linux and Windows versions will no longer be updated going forward — earlier Windows/Linux packages remain available in historical releases only. See the [Apple silicon guide](docs/MAC-2.3.md) for capabilities, workflows and limitations.
+> **Requires macOS 15 or later on Apple silicon.** FFmpeg must be installed (see [First launch](#first-launch)).
 
-![VideoShadows desktop preview with example fixture](docs/images/desktop.png)
+![VideoShadows queue with a download in progress](docs/images/desktop.png)
 
-## Capabilities
+## Features
 
-- Inspect single video URLs, supported playlists/channels, direct media and generic HTML galleries.
-- Preview titles, duration, formats when provided by the source, creator and thumbnails; select items before queuing.
-- Persistent SQLite queue and history; duplicate prevention, retry failed/interrupted jobs and restart recovery.
-- Real transfer progress, speed/ETA where known, plain-text bounded logs and explicit completed/failed/cancelled states.
-- Strict resolution ceilings through 2160p (including 1440p), native/MP4/WebM, five audio formats, bitrate controls, subtitles, thumbnails and fast or accurate time ranges.
-- Editing-compatible H.264/AAC preset (transcodes and therefore takes longer).
-- Job-owned temporary storage, ffprobe validation, exact output paths and atomic completed-folder publication.
-- Per-video folders with provenance, SHA-256 checksums, creator/title, retrieval time and rights notes.
-- Opt-in browser/cookie-file authentication for the current session; no cookies in saved profiles or exported manifests.
-- Bounded discovery, size/free-space budgets, retries and a minimum five-second cooldown after successful downloads.
-- Search/filter, selected-only runs, priorities, scheduled starts with the window open or an opt-in macOS background queue, explicit job editing and record undo/restore.
-- Project/tags, readable filenames, embedded playback, saved visual In/Out markers, new clip exports, checksum verification and JSON/CSV library exports.
-- Relink moved library bundles by job identity, output settings and SHA-256 verification; ambiguous matches are left unchanged.
-- Local CPU transcription (tiny/base/small Whisper), TXT/VTT/JSON sidecars, and cross-library transcript search with click-to-seek. First-use model downloads are opt-in; audio is not uploaded.
-- Saved output profiles, backup/recovery, safe partial cleanup, background diagnostics, tools-folder selection, themes and optional notifications.
-- Expanded CLI using the same engine. See the [current guide](docs/MAC-2.3.md) and [historical capability audit](docs/CAPABILITIES-AND-WORKFLOWS.md).
+- **Discover** — paste video, playlist, channel or web-page addresses (or drop links on the window). VideoShadows lists what it finds with title, length, formats and creator, so you choose before anything downloads.
+- **Queue** — every item shows its state with a symbol and words, a progress bar with speed and time left, tries, priority and schedule. Retry, reorder, schedule a start time, change download settings, or remove (with Undo). Downloads that are interrupted resume where they stopped.
+- **Library** — each download is a folder with the media, `manifest.json` (source, retrieval time, rights notes) and SHA-256 checksums. Verify checksums any time, show items in Finder, export a CSV/JSON list or a portable collection, and relink items you moved.
+- **Clips** — open any item in the player, press I and O to mark a range, and ⌘E exports it as a new clip with its own checksum and a link back to the original. Save named excerpts and export them together.
+- **Transcripts** — transcribe on your Mac (faster-whisper on the CPU, or whisper.cpp on Apple Metal). Nothing is uploaded. Click a line to jump there, correct mistakes (the original is kept), and search every transcript from the sidebar.
+- **Projects and tags** — organise downloads and browse them from the sidebar.
+- **Background queue** — optionally keep downloading scheduled items and check up to 25 watched channels or playlists while the app is closed.
+- **Private by default** — browser sign-in for a download lasts only until you quit and is never saved, logged or exported. Exports and support reports shorten web addresses and remove sign-in details.
+- **Command line** — the `videoshadows` command uses the same engine and library.
 
-## Desktop build downloads
+## Keyboard shortcuts
 
-Published versions appear on [GitHub Releases](https://github.com/ShadowfetchStudio/videoshadows/releases). For development builds, open a successful [Desktop packages workflow](https://github.com/ShadowfetchStudio/videoshadows/actions/workflows/build.yml) and download the artifact for your system (GitHub sign-in required). Each artifact contains the package and `SHA256SUMS.txt`:
+| Action | Shortcut |
+|---|---|
+| Type or paste an address | ⌘L |
+| New download | ⌘N |
+| Import addresses from a text file | ⌘O |
+| Inspect addresses | ⌘↩ |
+| Quick Download (inspect, queue and download) | ⇧⌘↩ |
+| Paste addresses | ⇧⌘V |
+| Discover / Queue / Library / Clips / Transcripts | ⌘1 … ⌘5 |
+| Search | ⌘F |
+| Search transcripts | ⇧⌘F |
+| Start or pause the queue | ⌘R |
+| Retry selected | ⇧⌘R |
+| Stop everything | ⌘. |
+| Move selected up / down | ⌥⌘↑ / ⌥⌘↓ |
+| Schedule selected | ⌥⌘T |
+| Remove selected (asks first) | ⌘⌫ or Delete |
+| Undo / Redo | ⌘Z / ⇧⌘Z |
+| Open the selected item | ⌘↓ or Return / double-click |
+| Show in Finder | ⌥⌘R |
+| Export library list | ⇧⌘E |
+| Show or hide the inspector | ⌥⌘I |
+| Show or hide the activity log | ⇧⌘Y |
+| Settings | ⌘, |
 
-| System | Package | Installation |
-|---|---|---|
-| macOS Apple silicon | `VideoShadows-2.8.0-macOS-arm64.dmg` | Copy VideoShadows to Applications. |
+In the player window:
 
-Workflow artifacts are development builds; a published release is separately identified by its version tag and release notes. Packages bundle Python, Qt, the local speech engine and headless Chromium, but still require FFmpeg/ffprobe and a supported JavaScript runtime as described below. The Mac application is ad-hoc signed, not Developer ID signed or notarized; verify provenance and checksums before choosing whether to run them. **Linux and Windows versions will no longer be updated going forward (macOS Apple silicon only)**; Intel macOS is also not a maintained target.
+| Action | Shortcut |
+|---|---|
+| Play / pause | Space |
+| Play backward / stop / play forward (repeat to go faster) | J / K / L |
+| Mark In / Mark Out | I / O |
+| Back / forward 5 seconds (one frame with ⇧) | ← / → |
+| Export the marked clip | ⌘E |
+| Save the marked range as a named excerpt | ⌘S |
+| Show or hide the transcript | ⇧⌘T |
 
-## Install from source
+## First launch
 
-Use **Python 3.12 on an Apple silicon Mac** (the tested release environment).
+1. Open VideoShadows. A short welcome checks for FFmpeg.
+2. If FFmpeg is missing, run `brew install ffmpeg` in Terminal (or put `ffmpeg` and `ffprobe` in a folder and choose it in **Settings › Tools**), then click **Check Again**.
+3. Paste a link into the address field (⌘L) and press Return. Pick what to keep and click **Download Selected**. Your files go to `~/Downloads/VideoShadows` unless you choose another folder in **Settings › Downloads**.
+
+Some sites need a JavaScript runtime to be read correctly; install [Deno](https://docs.deno.com/runtime/getting_started/installation/) or Node.js if **Settings › Tools** says it is missing. To download something you can only watch when signed in, choose your browser in **Settings › Privacy** (for this session only).
+
+## Coming from VideoBot
+
+On first launch VideoShadows looks for VideoBot's data in `~/Library/Application Support/VideoBot`. If `~/Library/Application Support/VideoShadows` does not exist yet, it **copies** the VideoBot folder (queue, history, settings, presets, transcript index, speech models), checks the copy (file count and sizes, database checksums, SQLite `integrity_check`) and only then uses it. VideoBot's folder is never moved, changed or deleted. Preferences are copied from `com.shadowfetchstudio.videobot` the same way.
+
+- Quit VideoBot first. If it is running, VideoShadows says so and does not open an empty library.
+- Existing `VideoBot-<job-id>` folders and partial downloads keep working. New downloads are saved as `VideoShadows-<job-id>`.
+- If VideoBot's background queue is on, **Settings › Background Queue** offers to turn it off (its file is kept). Only one background queue runs at a time.
+- `VIDEOSHADOWS_SKIP_MIGRATION=1` skips the copy; `VIDEOSHADOWS_HOME` chooses another data folder.
+- Once you are happy, you can delete VideoBot and its folder yourself; VideoShadows never does.
+
+## Build and install from source
+
+You need Xcode 16 or later (Swift 6), Python 3.12 and an Apple silicon Mac.
 
 ```sh
 git clone https://github.com/ShadowfetchStudio/videoshadows.git
 cd videoshadows
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python -m playwright install chromium
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --require-hashes -r requirements-dev-lock.txt
+.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
+PLAYWRIGHT_BROWSERS_PATH=0 .venv/bin/python -m playwright install chromium
+
+# Build, sign and install into /Applications (keeps the old copy until the new one is verified):
+scripts/install.sh
+# Or build only, into any folder outside the repository:
+scripts/build_native.sh --out ~/Builds/VideoShadows
 ```
 
-Install **FFmpeg and ffprobe** and put them on PATH:
+`scripts/build_native.sh` builds the engine (PyInstaller, no Qt), the SwiftUI app (`macos/`, release, warnings are errors), assembles `VideoShadows.app` with the engine in `Contents/Resources/engine`, and signs it inside-out with the hardened runtime: with your Apple Development certificate if you have one, otherwise ad hoc. `scripts/install.sh` refuses to replace a running copy unless you pass `--force`, and never touches your library or preferences. Set `INSTALL_DIR` to install somewhere else.
 
-- macOS: `brew install ffmpeg`
+Tests:
 
-On macOS, the app also searches the standard Homebrew, `~/.local/bin` and `~/.deno/bin` directories when launched from Finder, preserving any existing PATH choices.
+```sh
+.venv/bin/python -m pytest -q            # engine, bridge and migration
+(cd macos && swift test)                 # Swift client, crash recovery, app model, rendering
+.venv/bin/ruff check videoshadows tests
+```
 
-Full YouTube support also needs a supported JavaScript runtime. Install [Deno](https://docs.deno.com/runtime/getting_started/installation/) or a current Node.js release. The Python installation includes `yt-dlp[default]` and its EJS dependency. VideoShadows detects Deno first, then Node. See [yt-dlp's current requirements](https://github.com/yt-dlp/yt-dlp#dependencies).
+More in [development and packaging](docs/DEVELOPMENT.md), [architecture](docs/ARCHITECTURE.md), [the engine bridge](docs/BRIDGE.md) and [Qt → native parity](docs/PARITY.md).
+
+The 2.x Qt window (`videoshadows-desktop`, `scripts/install.sh --qt`) is deprecated and will be removed once every item in the parity list has been checked.
+
+## Command line
 
 ```sh
 videoshadows doctor
-videoshadows
-# Or: python run.py
-```
-
-For reproducible development, see [development and packaging](docs/DEVELOPMENT.md). The `VideoShadows.app` in the checkout (formerly `VideoBot.app`) remains a source launcher: it is **not** the new self-contained Python/Qt build. Keep that launcher beside `run.py`; its environment must still be installed.
-
-## Coming from VideoBot
-
-On its first launch (desktop app or CLI), VideoShadows looks for VideoBot's data in `~/Library/Application Support/VideoBot`. If `~/Library/Application Support/VideoShadows` does not exist yet, it **copies** the VideoBot folder (queue, history, settings, saved profiles, transcript index, speech models), checks the copy (file count and sizes, checksums of the database files, SQLite `integrity_check`) and only then uses it. VideoBot's folder is never moved, changed or deleted. Window and panel preferences are copied from `com.shadowfetchstudio.videobot` to `com.shadowfetchstudio.videoshadows` the same way.
-
-- Quit VideoBot first. If it is running, VideoShadows asks you to quit it and does not start with an empty library.
-- If the copy fails verification, nothing is used and VideoBot's files stay as they were; the reason is shown.
-- Existing `VideoBot-<job-id>` media folders and `.videobot-staging` partial downloads keep working (recovery, resume, cleanup). New downloads are saved as `VideoShadows-<job-id>`.
-- If you enabled VideoBot's background queue, VideoShadows offers to disable it (Settings → Background Queue… → Disable old VideoBot background queue). This stops it and keeps launchd from loading it again; its file in `~/Library/LaunchAgents` is kept. VideoShadows will not enable its own background queue while VideoBot's is still running.
-- To skip the copy, set `VIDEOSHADOWS_SKIP_MIGRATION=1` or choose a folder with `VIDEOSHADOWS_HOME`. `VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION=1` skips only the preferences copy (useful when testing under a temporary `HOME`, which `defaults` ignores).
-- Once you are happy with VideoShadows you can delete VideoBot and its folder yourself; VideoShadows never does.
-
-## Desktop workflow
-
-1. Paste one URL per line and click **Inspect URLs**. Discovery does not download the full videos.
-2. Review the candidate list and select the items you want. Playlist entries may not have format/size metadata until extraction; unknown values are shown honestly.
-3. Choose destination/output options and click **Download selected** to start just the checked, due jobs. Choose **Queue for later** to save them without starting a transfer.
-4. For deferred downloads, open **Queue**, then **Run queue** or **Run selected**. Search, priority and scheduling are available here.
-5. Use **Stop / pause** to end the current run. Select interrupted jobs and **Retry selected** to requeue them; already queued jobs remain queued.
-6. Open **Library** to play media, open folders, verify checksums or export JSON/CSV source credits.
-
-Use **Settings** for output choices, profiles, appearance, tool setup and backup. **Queue → Edit settings** applies a deliberate change to an idle job.
-
-Authentication choices are session-only. Choose the needed browser or cookie file again when running authenticated queued jobs after a restart. Changing settings does not silently rewrite already queued jobs.
-
-## Outputs and preservation
-
-Each completed job is published as `VideoShadows-<job-id>/` under the chosen destination. Format-affecting edits use a revision suffix such as `-r1`; old output folders are preserved. The folder contains title-named final media, requested sidecars and `manifest.json`. A hidden `.videoshadows-staging/` directory holds unfinished job files; interrupted work never appears as a completed final folder. Do not delete staging files while a job is running.
-
-VideoShadows checks real media streams instead of rejecting valid clips based on file size. It does not delete pre-existing user files. Removing queue records hides them until restored; it does not remove media. Selected idle partials can be inventoried and cleaned explicitly. Query parameters are redacted from exported source URLs to avoid leaking signed credentials; the private queue retains URLs needed for retry. Rights notes default to **unknown** and should be checked before reuse.
-
-## Headless CLI
-
-```sh
 videoshadows inspect "https://example.com/videos"
 videoshadows add "https://example.com/video.mp4" --destination "/path/to/library" --quality 1080 --container mp4
 videoshadows list
 videoshadows run
-videoshadows retry JOB_ID
-videoshadows run --cookie-browser firefox
-
-# Composable workflow & stack commands (2.5.0+)
-videoshadows profiles list
-videoshadows pipeline "https://example.com/video.mp4" --profile "Editing H.264" --project "edit-stack" --export-json library.json --json
-cat urls.txt | videoshadows pipeline --stdin --profile "Audio MP3" --transcribe tiny --json
+videoshadows clip JOB_ID 12.5 22.5 "/media/clips"
+videoshadows transcribe JOB_ID --model tiny --allow-download
+videoshadows search-transcripts "golden telescope"
+videoshadows pipeline "https://example.com/video.mp4" --profile "Editing H.264" --project "edit-stack" --json
 ```
 
-Use `videoshadows --db /path/to/queue.sqlite3 ...` for an alternate queue. Set `VIDEOSHADOWS_HOME` to relocate application data (`VIDEOBOT_HOME` is still honoured). CLI inspection emits JSON events suitable for automation. Source URLs and account access must be authorized by the user running the app.
+The installed app includes the same tool: `/Applications/VideoShadows.app/Contents/MacOS/VideoShadows --engine <command>`. Use `--db /path/to/queue.sqlite3` for another queue.
 
-## Important limits
+## Outputs and limits
 
-- A strict height ceiling fails if no suitable format exists. It never silently downloads a larger video. MP4/WebM remux can fail for incompatible codecs; choose native or the editing-compatible preset as appropriate.
-- Stop interrupts the supervised desktop worker; a short grace period allows cleanup before process-tree termination.
-- yt-dlp downloads can resume when supported. Raw HTTP transfers restart safely instead of appending to a possibly changed resource.
-- Generic web crawling stays on the listing origin for navigation and uses page/item/scroll budgets. A warning identifies truncated discovery. Dynamic sites may require a dedicated extractor or manual input.
-- Subtitle/thumbnail availability depends on the source. Cookie access can require OS permission and does not bypass account restrictions or DRM.
-- Fast stream-copy time ranges can align to keyframes. Accurate ranges download the full selected source and re-encode, within frame/sample timing. Editing conversion changes the encoding.
-- Scheduling uses an open app with Auto-run enabled, or the optional background queue configured in Settings. No computer wake service is installed. Library playback uses the embedded preview; Open in player uses the OS default player.
-- See [troubleshooting](docs/TROUBLESHOOTING.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md) and [security](SECURITY.md).
+- Each finished item is published as `VideoShadows-<job-id>/` under your download folder with the media, requested subtitles/thumbnails and `manifest.json`. Changes that affect the file create a new version (`-r1`) beside the old one. Unfinished work stays in a hidden `.videoshadows-staging/` folder and never appears as finished.
+- A quality ceiling never silently downloads something larger. MP4/WebM conversion can fail for some codecs; use Original or the H.264 editing option.
+- Removing an item hides it from the list; it never deletes media. Partial downloads are only deleted when you confirm Clean Up Partial Downloads.
+- Rights notes default to "Unknown — verify rights before reuse." Sign-in through browser cookies does not bypass account restrictions or DRM.
+- Scheduled starts need the app open, or the background queue (which needs the app in Applications). The Mac is not woken for them.
+- Builds are signed for development and are not notarized; Gatekeeper on other Macs will ask before opening them.
+
+See [troubleshooting](docs/TROUBLESHOOTING.md), the [changelog](CHANGELOG.md) and [security](SECURITY.md).
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Reproduction fixtures should be local/generated and must not contain account cookies or signed URLs. Changes to the downloader should include failure-path tests, not only a successful transfer.
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Test fixtures must be local or generated and must not contain cookies or signed URLs. Downloader changes need failure-path tests, not only a successful transfer.
 
 [Support ShadowfetchStudio](https://www.buymeacoffee.com/shadowfetcu) · [Report a bug](https://github.com/ShadowfetchStudio/videoshadows/issues)
-
-## Preview, clip, relink and search speech
-
-Double-click a completed **Library** item to open **Preview / clip / transcribe**. Play or scrub, set **Mark In** and **Mark Out**, then **Export marked clip** to create a separate library bundle. Original downloads are preserved. Clips use H.264/AAC MP4 (audio-only items use AAC M4A).
-
-If a drive or folder moved, select the affected completed items and choose **Relink moved media**. Pick their new parent folder, or a single bundle folder to disambiguate duplicate copies. This validates every listed file before changing its library path; it does not move or delete media.
-
-For speech, choose a model in the preview and enable **Allow model download on first use** for the initial download from Hugging Face. Tiny is the fastest (~75 MB), base is balanced (~145 MB), small is slower (~485 MB). Models are cached beside the queue database under `speech-models`; subsequent runs work offline with the checkbox off. No API key or cloud transcription account is needed. Use **Search all transcripts** in Library to find a phrase and double-click to seek. Automatic transcripts need review; silence can produce an empty transcript. There is no speaker labeling or translation mode.
-
-```sh
-videoshadows clip JOB_ID 12.5 22.5 "/media/clips"
-videoshadows relink "/new-drive/research" JOB_ID ANOTHER_JOB_ID
-videoshadows transcribe JOB_ID --model tiny --allow-download
-videoshadows search-transcripts "golden telescope"
-```
-
-Speech uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) locally by default. For Apple Metal acceleration, install `whisper-cpp` with Homebrew and select a local GGML `.bin` model in Preview. This optional engine and its model are not bundled. PyAV is constrained below version 19 because faster-whisper 1.2.1 uses an API removed in PyAV 19; a real audio-decoding regression test covers compatibility. See the [current workflows and limits](docs/MAC-2.3.md).
