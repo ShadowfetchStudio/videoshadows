@@ -1,4 +1,4 @@
-"""Workflow, stack CLI, security, and redesigned UI tests for VideoBot 2.5.0."""
+"""Workflow, stack CLI, security, and redesigned UI tests for the 2.5.0 release."""
 
 import io
 import json
@@ -6,9 +6,9 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
-from videobot.app import MainWindow
-from videobot.cli import main as cli_main
-from videobot.models import Candidate, Options
+from videoshadows.app import MainWindow
+from videoshadows.cli import main as cli_main
+from videoshadows.models import Candidate, Options
 
 
 def test_cli_profiles_list_and_show(tmp_path, capsys):
@@ -104,7 +104,7 @@ def test_desktop_quick_profile_paste_and_library_copy(qtbot, tmp_path):
     assert "#F5F5F7" in win.styleSheet()
 
     # Completed library item supports Copy path and Copy JSON for stack handoff.
-    out_dir = tmp_path / "VideoBot-demo"
+    out_dir = tmp_path / "VideoShadows-demo"
     out_dir.mkdir()
     (out_dir / "manifest.json").write_text("{}", encoding="utf-8")
     opt = Options(destination=str(tmp_path), project="clip-stack", tags="demo")

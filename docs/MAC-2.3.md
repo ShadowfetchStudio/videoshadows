@@ -1,6 +1,6 @@
-# VideoBot 2.3 — Apple silicon workspace
+# VideoShadows — Apple silicon workspace (guide introduced with 2.3, previously VideoBot)
 
-VideoBot maintains **macOS on Apple silicon only**. **Linux and Windows versions will no longer be updated going forward**; earlier Windows/Linux releases remain historical downloads only. Intel Macs are not a supported target. The application is ad-hoc signed, not Developer ID signed or Apple notarized.
+VideoShadows maintains **macOS on Apple silicon only**. **Linux and Windows versions will no longer be updated going forward**; earlier Windows/Linux releases remain historical downloads only. Intel Macs are not a supported target. The application is ad-hoc signed, not Developer ID signed or Apple notarized.
 
 ## Reliable queue and discovery
 

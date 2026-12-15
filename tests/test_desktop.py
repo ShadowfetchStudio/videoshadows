@@ -1,5 +1,5 @@
-from videobot.app import MainWindow
-from videobot.worker import TaskWorker
+from videoshadows.app import MainWindow
+from videoshadows.worker import TaskWorker
 
 
 def test_plain_bounded_log_and_persisted_settings(qtbot, tmp_path):
@@ -55,7 +55,7 @@ def test_desktop_process_exits_cleanly(tmp_path):
     result = subprocess.run(
         [sys.executable, "run.py", "--smoke-ui", str(screenshot)],
         cwd=Path(__file__).resolve().parents[1],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "VIDEOBOT_HOME": str(tmp_path / "data")},
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "VIDEOSHADOWS_HOME": str(tmp_path / "data")},
         capture_output=True,
         text=True,
         timeout=20,

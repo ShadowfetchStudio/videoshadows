@@ -6,8 +6,8 @@
 python -m pip install --require-hashes -r requirements-dev-lock.txt
 python -m pip install --no-deps --no-build-isolation -e .
 python -m playwright install chromium
-ruff check videobot tests
-ruff format --check videobot tests run.py
+ruff check videoshadows tests
+ruff format --check videoshadows tests run.py
 QT_QPA_PLATFORM=offscreen python -m pytest -q
 python -m build
 ```
@@ -16,7 +16,7 @@ Use Python 3.12 on an Apple silicon Mac. Tests generate local video with FFmpeg 
 
 ## Dependencies
 
-`pyproject.toml` declares supported ranges. `requirements-lock.txt` records a universal resolved production environment with hashes. Install it with `python -m pip install --require-hashes -r requirements-lock.txt`, then `python -m pip install --no-deps -e .`. `requirements-dev-lock.txt` locks the build/test tools too. Package CI installs it with `--require-hashes`, then installs the project with `--no-deps --no-build-isolation`. This pins Python dependencies; OS tools and runners can still change, so it is not a claim of byte-for-byte reproducible binaries. Source CI runs the same locked dependencies as package CI. GitHub Actions are pinned to reviewed commit hashes; update the version comments and hashes together, then rerun source and packaged acceptance. Update yt-dlp intentionally and rerun fixtures: source sites change independently of VideoBot. Do not suppress dependency audit failures without documenting a specific reviewed exception.
+`pyproject.toml` declares supported ranges. `requirements-lock.txt` records a universal resolved production environment with hashes. Install it with `python -m pip install --require-hashes -r requirements-lock.txt`, then `python -m pip install --no-deps -e .`. `requirements-dev-lock.txt` locks the build/test tools too. Package CI installs it with `--require-hashes`, then installs the project with `--no-deps --no-build-isolation`. This pins Python dependencies; OS tools and runners can still change, so it is not a claim of byte-for-byte reproducible binaries. Source CI runs the same locked dependencies as package CI. GitHub Actions are pinned to reviewed commit hashes; update the version comments and hashes together, then rerun source and packaged acceptance. Update yt-dlp intentionally and rerun fixtures: source sites change independently of VideoShadows. Do not suppress dependency audit failures without documenting a specific reviewed exception.
 
 ## Desktop packages
 
@@ -30,7 +30,7 @@ The PyInstaller build bundles Python, Qt/PySide6 Essentials, yt-dlp, EJS and Pla
 
 The Desktop packages workflow builds only an Apple silicon macOS disk image with SHA-256 checksums; Linux and Windows versions will no longer be updated going forward. The app is ad-hoc signed and is not Apple notarized. Workflow artifacts are build outputs; they are not automatically advertised as a published release. Verify the release audit before publishing.
 
-`VideoBot.app` in the repository is the historical source launcher. New generated bundles live only under `dist/`; do not replace the tracked launcher with a large generated build.
+`VideoShadows.app` in the repository is the historical source launcher. New generated bundles live only under `dist/`; do not replace the tracked launcher with a large generated build.
 
 ## Qt binding and licensing
 
@@ -42,7 +42,7 @@ The maintained release uses PySide6 Essentials and Addons (Qt for Python), with 
 
 `multiprocessing.freeze_support()` must run before Qt imports in `run.py`: model-download libraries can create a multiprocessing resource tracker which otherwise reopens the desktop app in frozen builds. Production and dev locks must both be regenerated after dependency changes.
 
-Keep native speech libraries in worker processes rather than importing PyAV beside Qt's multimedia backend in UI tests. Decoder compatibility is exercised in a subprocess, matching production isolation. The optional Metal test requires `whisper-cli` and `VIDEOBOT_METAL_MODEL` pointing to a local GGML model; without those weights CI skips that one test.
+Keep native speech libraries in worker processes rather than importing PyAV beside Qt's multimedia backend in UI tests. Decoder compatibility is exercised in a subprocess, matching production isolation. The optional Metal test requires `whisper-cli` and `VIDEOSHADOWS_METAL_MODEL` pointing to a local GGML model; without those weights CI skips that one test.
 
 ## Release procedure
 

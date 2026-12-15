@@ -15,13 +15,13 @@ from .models import Candidate, Options, normalize_url
 
 
 def data_dir() -> Path:
-    if os.environ.get("VIDEOBOT_HOME"):
-        return Path(os.environ["VIDEOBOT_HOME"]).expanduser()
+    if os.environ.get("VIDEOSHADOWS_HOME"):
+        return Path(os.environ["VIDEOSHADOWS_HOME"]).expanduser()
     if sys.platform == "win32":
-        return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoBot"
+        return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoShadows"
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "VideoBot"
-    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "videobot"
+        return Path.home() / "Library" / "Application Support" / "VideoShadows"
+    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "videoshadows"
 
 
 def source_identity(candidate):

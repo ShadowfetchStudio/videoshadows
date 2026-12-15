@@ -10,16 +10,16 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from videobot.models import Candidate, Options
-from videobot.storage import Store
+from videoshadows.models import Candidate, Options
+from videoshadows.storage import Store
 
 
 def executable():
     if sys.platform == "darwin":
-        return Path("dist/VideoBot.app/Contents/MacOS/VideoBot")
+        return Path("dist/VideoShadows.app/Contents/MacOS/VideoShadows")
     if os.name == "nt":
-        return Path("dist/VideoBot/VideoBot.exe")
-    return Path("dist/VideoBot/VideoBot")
+        return Path("dist/VideoShadows/VideoShadows.exe")
+    return Path("dist/VideoShadows/VideoShadows")
 
 
 def main():
@@ -28,14 +28,14 @@ def main():
     if sys.platform == "darwin":
         # Finder launches do not inherit Homebrew/user tool paths from the shell.
         child_env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
-    with tempfile.TemporaryDirectory(prefix="videobot-smoke-") as temp:
+    with tempfile.TemporaryDirectory(prefix="videoshadows-smoke-") as temp:
         root = Path(temp)
         screenshot = root / "desktop.png"
         subprocess.run(
             [str(binary), "--smoke-ui", str(screenshot)],
             check=True,
             timeout=30,
-            env={**child_env, "VIDEOBOT_HOME": str(root / "app-data")},
+            env={**child_env, "VIDEOSHADOWS_HOME": str(root / "app-data")},
         )
         assert screenshot.is_file() and screenshot.stat().st_size > 1000
         web = root / "web"
@@ -127,7 +127,7 @@ def main():
                 [str(binary), "--smoke-ui", str(root / "player.png")],
                 check=True,
                 timeout=30,
-                env={**child_env, "VIDEOBOT_HOME": str(root), "VIDEOBOT_SMOKE_JOB": job["id"]},
+                env={**child_env, "VIDEOSHADOWS_HOME": str(root), "VIDEOSHADOWS_SMOKE_JOB": job["id"]},
             )
             task(
                 {

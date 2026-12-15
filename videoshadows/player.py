@@ -62,7 +62,7 @@ class MediaDialog(QDialog):
     def __init__(self, window, job, position=0):
         super().__init__(window)
         self.window, self.job = window, job
-        self.setWindowTitle("VideoBot — Preview, clip and transcribe")
+        self.setWindowTitle("VideoShadows — Preview, clip and transcribe")
         self.resize(1000, 760)
         self.setMinimumSize(680, 560)
         self.pending_seek = int(position * 1000)

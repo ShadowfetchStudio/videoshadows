@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from third_party import collect
 from create_icon import create
-from videobot import __version__
+from videoshadows import __version__
 
 if sys.platform != "darwin" or platform.machine() != "arm64":
     raise SystemExit("Maintained desktop releases target Apple silicon macOS only.")
@@ -35,4 +35,6 @@ commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(
 )
 
 collect(root / "build" / "third-party-notices")
-subprocess.run([sys.executable, "-m", "PyInstaller", "--clean", "--noconfirm", "packaging/videobot.spec"], check=True)
+subprocess.run(
+    [sys.executable, "-m", "PyInstaller", "--clean", "--noconfirm", "packaging/videoshadows.spec"], check=True
+)

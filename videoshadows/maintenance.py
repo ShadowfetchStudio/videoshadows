@@ -22,7 +22,7 @@ def staging(store, ids, delete=False):
             if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", job["id"]):
                 raise ValueError("Invalid job identifier.")
             root = Path(job["options"]["destination"])
-            parent = root / ".videobot-staging"
+            parent = root / ".videoshadows-staging"
             folder = parent / job["id"]
             if parent.is_symlink() or folder.is_symlink():
                 raise ValueError("Refusing to clean a symlinked staging folder.")
@@ -46,7 +46,7 @@ def restore_backup(source, target):
             raise ValueError("Backup integrity check failed.")
         names = {r[0] for r in incoming.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"jobs", "settings"} <= names:
-            raise ValueError("This is not a VideoBot backup.")
+            raise ValueError("This is not a VideoShadows backup.")
         fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
         os.close(fd)
         output = sqlite3.connect(target)

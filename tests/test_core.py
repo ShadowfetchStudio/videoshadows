@@ -6,11 +6,11 @@ import pytest
 import requests
 import yt_dlp
 
-from videobot.models import Candidate, Options, normalize_url
-from videobot.storage import Store
-from videobot.runtime import Cancellation, Cancelled, redact
-from videobot.downloader import Downloader, format_selector
-from videobot.engine import run_queue
+from videoshadows.models import Candidate, Options, normalize_url
+from videoshadows.storage import Store
+from videoshadows.runtime import Cancellation, Cancelled, redact
+from videoshadows.downloader import Downloader, format_selector
+from videoshadows.engine import run_queue
 
 
 def options(tmp_path, **kw):
@@ -48,7 +48,7 @@ def test_queue_claim_dedupe_retry_and_recovery(tmp_path):
         assert store.rows()[0]["status"] == "cancelled"
         store.retry([a])
         assert store.claim("third")
-        with patch("videobot.storage.psutil.Process", side_effect=ProcessLookupError):
+        with patch("videoshadows.storage.psutil.Process", side_effect=ProcessLookupError):
             assert store.recover() == 1
         assert store.rows()[0]["status"] == "cancelled"
     finally:
@@ -89,13 +89,13 @@ def test_direct_small_valid_preserved_and_atomic(media_site, tmp_path):
     assert (web / "tiny.mp4").exists()
     assert dl.download("abc123", Candidate(origin + "/tiny.mp4", direct=True)) == str(result)
     assert [e for e in events if e[0] == "progress"]
-    assert len(list(Path(dl.options.destination).glob("VideoBot-*"))) == 1
+    assert len(list(Path(dl.options.destination).glob("VideoShadows-*"))) == 1
 
 
 def test_existing_unowned_output_never_removed(media_site, tmp_path):
     origin, _ = media_site
     opt = options(tmp_path)
-    existing = Path(opt.destination) / "VideoBot-job"
+    existing = Path(opt.destination) / "VideoShadows-job"
     existing.mkdir(parents=True)
     (existing / "keep.txt").write_text("keep")
     with pytest.raises(FileExistsError):
@@ -117,7 +117,7 @@ def test_non_video_rejected_without_final_folder(tmp_path):
             Downloader(options(tmp_path), Cancellation(), lambda *a, **k: None).download(
                 "invalid", Candidate("https://example.com/a.mp4", direct=True)
             )
-    assert not (tmp_path / "output" / "VideoBot-invalid").exists()
+    assert not (tmp_path / "output" / "VideoShadows-invalid").exists()
 
 
 def test_disconnect_leaves_partial_only(tmp_path):
@@ -136,8 +136,8 @@ def test_disconnect_leaves_partial_only(tmp_path):
             Downloader(options(tmp_path), Cancellation(), lambda *a, **k: None).download(
                 "partial", Candidate("https://example.com/a.mp4", direct=True)
             )
-    assert not (tmp_path / "output" / "VideoBot-partial").exists()
-    assert (tmp_path / "output/.videobot-staging/partial/work/direct.part").exists()
+    assert not (tmp_path / "output" / "VideoShadows-partial").exists()
+    assert (tmp_path / "output/.videoshadows-staging/partial/work/direct.part").exists()
 
 
 def test_cancelled_before_transfer(tmp_path):
@@ -147,7 +147,7 @@ def test_cancelled_before_transfer(tmp_path):
         Downloader(options(tmp_path), cancel, lambda *a, **k: None).download(
             "cancel", Candidate("https://example.com/a.mp4", direct=True)
         )
-    assert not (tmp_path / "output/VideoBot-cancel").exists()
+    assert not (tmp_path / "output/VideoShadows-cancel").exists()
 
 
 def test_queue_reports_failed_not_completed(tmp_path):
@@ -156,7 +156,7 @@ def test_queue_reports_failed_not_completed(tmp_path):
     store.close()
     events = []
     with (
-        patch("videobot.engine.Downloader.download", side_effect=ValueError("fixture")),
+        patch("videoshadows.engine.Downloader.download", side_effect=ValueError("fixture")),
         patch.object(Cancellation, "wait"),
     ):
         status = run_queue(tmp_path / "queue.sqlite3", Cancellation(), lambda kind, **data: events.append((kind, data)))
@@ -206,7 +206,7 @@ def test_budget_failure_preserves_source(media_site, tmp_path):
             "budget", Candidate(origin + "/tiny.mp4", direct=True)
         )
     assert (web / "tiny.mp4").exists()
-    assert not (tmp_path / "output/VideoBot-budget").exists()
+    assert not (tmp_path / "output/VideoShadows-budget").exists()
 
 
 def test_real_ytdlp_exact_path_and_metadata(media_site, tmp_path):
@@ -307,7 +307,7 @@ def test_direct_browser_cookie_and_referrer(tmp_path):
 
 def test_windowed_worker_event_protocol(tmp_path, monkeypatch):
     import sys
-    from videobot.cli import task
+    from videoshadows.cli import task
 
     event_path = tmp_path / "events.jsonl"
     with monkeypatch.context() as patcher:
@@ -335,7 +335,7 @@ def test_redaction_removes_entire_credential_headers():
 
 def test_finder_tool_path_preserves_explicit_choices(monkeypatch, tmp_path):
     import os
-    import videobot.runtime as runtime
+    import videoshadows.runtime as runtime
 
     tools = tmp_path / ".local" / "bin"
     tools.mkdir(parents=True)

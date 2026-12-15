@@ -1,4 +1,4 @@
-"""VideoBot desktop: inspect, select, queue, recover."""
+"""VideoShadows desktop: inspect, select, queue, recover."""
 
 from collections import OrderedDict
 from dataclasses import asdict
@@ -372,8 +372,8 @@ class _NavStack(QStackedWidget):
 class MainWindow(QMainWindow):
     def __init__(self, db_path=None):
         super().__init__()
-        self.setWindowTitle(f"VideoBot {__version__}")
-        self.setWindowIcon(QIcon(str(Path(__file__).parent / "assets/videobot.svg")))
+        self.setWindowTitle(f"VideoShadows {__version__}")
+        self.setWindowIcon(QIcon(str(Path(__file__).parent / "assets/videoshadows.png")))
         self.setFont(QFont(".AppleSystemUIFont", 13))
         self.setMinimumSize(880, 620)
         self._store_closed = self.closing = False
@@ -535,7 +535,7 @@ class MainWindow(QMainWindow):
 
         brand_row = QHBoxLayout()
         brand_row.setSpacing(8)
-        brand_row.addWidget(self._label("VideoBot", obj="brandTitle"))
+        brand_row.addWidget(self._label("VideoShadows", obj="brandTitle"))
         brand_row.addWidget(self._label(__version__.rsplit(".", 1)[0], obj="versionPill"))
         brand_row.addStretch()
         sb.addLayout(brand_row)
@@ -560,7 +560,7 @@ class MainWindow(QMainWindow):
         help_btn = QPushButton("Documentation && Help", objectName="linkBtn")
         help_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         help_btn.clicked.connect(
-            lambda: QDesktopServices.openUrl(QUrl("https://github.com/ShadowfetchStudio/videobot#readme"))
+            lambda: QDesktopServices.openUrl(QUrl("https://github.com/ShadowfetchStudio/videoshadows#readme"))
         )
         sb.addWidget(help_btn)
         root.addWidget(sidebar)
@@ -900,7 +900,7 @@ class MainWindow(QMainWindow):
                     self.button(
                         "Check Releases",
                         lambda: QDesktopServices.openUrl(
-                            QUrl("https://github.com/ShadowfetchStudio/videobot/releases/latest")
+                            QUrl("https://github.com/ShadowfetchStudio/videoshadows/releases/latest")
                         ),
                     ),
                 ],
@@ -984,7 +984,7 @@ class MainWindow(QMainWindow):
 
     def _error(self, exc):
         self.log.appendPlainText(redact(exc))
-        QMessageBox.warning(self, "VideoBot", redact(exc))
+        QMessageBox.warning(self, "VideoShadows", redact(exc))
 
     def browse_destination(self):
         if path := QFileDialog.getExistingDirectory(self, "Save media to", self.destination.text()):
@@ -1380,7 +1380,7 @@ class MainWindow(QMainWindow):
 
     def export_manifest(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, "Export library manifest", "videobot-library.json", "JSON (*.json);;CSV (*.csv)"
+            self, "Export library manifest", "videoshadows-library.json", "JSON (*.json);;CSV (*.csv)"
         )
         if not path:
             return
@@ -1451,7 +1451,7 @@ class MainWindow(QMainWindow):
         self.worker = None
         if finished:
             if finished.request.get("action") == "run" and self.notifications.isChecked() and self.tray.isVisible():
-                self.tray.showMessage("VideoBot", self.status.text(), QSystemTrayIcon.MessageIcon.Information, 5000)
+                self.tray.showMessage("VideoShadows", self.status.text(), QSystemTrayIcon.MessageIcon.Information, 5000)
             finished.deleteLater()
         self.run_btn.setEnabled(True)
         self.inspect_btn.setEnabled(True)
@@ -1819,7 +1819,7 @@ class MainWindow(QMainWindow):
             ("Priority (higher runs first)", priority),
             (change_schedule,),
             ("Earliest start (local time)", date),
-            (QLabel("Enable automatic run in Queue to start due jobs while VideoBot is open."),),
+            (QLabel("Enable automatic run in Queue to start due jobs while VideoShadows is open."),),
             (buttons,),
         ):
             form.addRow(*row)
@@ -1887,7 +1887,7 @@ class MainWindow(QMainWindow):
 
     def backup_queue(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, "Back up queue (contains private source links)", "videobot-backup.sqlite3", "Database (*.sqlite3)"
+            self, "Back up queue (contains private source links)", "videoshadows-backup.sqlite3", "Database (*.sqlite3)"
         )
         if path:
             try:
@@ -1900,7 +1900,7 @@ class MainWindow(QMainWindow):
         if not self.last_report:
             return self.status.setText("Run Check dependencies first, then export the report.")
         path, _ = QFileDialog.getSaveFileName(
-            self, "Export redacted diagnostics", "videobot-support.json", "JSON (*.json)"
+            self, "Export redacted diagnostics", "videoshadows-support.json", "JSON (*.json)"
         )
         if path:
             try:
@@ -1995,12 +1995,12 @@ def main():
     smoke_image = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--smoke-ui" else None
     app = QApplication(sys.argv[:1] if smoke_image else sys.argv)
     app.setFont(QFont(".AppleSystemUIFont", 13))
-    app.setApplicationName("VideoBot")
+    app.setApplicationName("VideoShadows")
     app.setOrganizationName("ShadowfetchStudio")
     window = MainWindow()
     window.show()
     if smoke_image:
-        smoke_job = os.environ.get("VIDEOBOT_SMOKE_JOB")
+        smoke_job = os.environ.get("VIDEOSHADOWS_SMOKE_JOB")
         if smoke_job:
             from .player import MediaDialog
 

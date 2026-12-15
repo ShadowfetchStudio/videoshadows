@@ -12,7 +12,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS and VideoBot version, plus sanitized Diagnostics output.
+      description: OS and VideoShadows version, plus sanitized Diagnostics output.
     validations:
       required: true
   - type: textarea

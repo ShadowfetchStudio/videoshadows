@@ -185,7 +185,7 @@ def _add_output_args(parser, use_defaults=True):
 
 def main(argv=None):
     configure_tool_path()
-    parser = argparse.ArgumentParser(description="VideoBot durable media queue")
+    parser = argparse.ArgumentParser(description="VideoShadows durable media queue")
     parser.add_argument("--db", help="Queue SQLite path (default: platform application-data directory)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="Check dependencies and tools")

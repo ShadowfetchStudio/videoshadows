@@ -1,6 +1,6 @@
-from videobot.discovery import SCAN, Discovery
-from videobot.models import Options
-from videobot.runtime import Cancellation
+from videoshadows.discovery import SCAN, Discovery
+from videoshadows.models import Options
+from videoshadows.runtime import Cancellation
 
 
 def page_for(browser, html):
@@ -66,7 +66,7 @@ def test_button_pagination(media_site, tmp_path):
 
 
 def test_navigation_origin_includes_scheme_and_effective_port():
-    from videobot.discovery import origin_key
+    from videoshadows.discovery import origin_key
 
     assert origin_key("https://example.com/a") == origin_key("https://example.com:443/b")
     assert origin_key("https://example.com/a") != origin_key("http://example.com/a")

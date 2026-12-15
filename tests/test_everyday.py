@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 import pytest
 
-from videobot.models import Candidate, Options
-from videobot.storage import Store
-from videobot.runtime import Cancellation
-from videobot.downloader import Downloader
+from videoshadows.models import Candidate, Options
+from videoshadows.storage import Store
+from videoshadows.runtime import Cancellation
+from videoshadows.downloader import Downloader
 
 
 def test_private_sqlite_sidecars(tmp_path):
@@ -30,7 +30,7 @@ def test_private_sqlite_sidecars(tmp_path):
 
 
 def test_cli_sanitizes_all_nested_fields(tmp_path, capsys):
-    from videobot.cli import main
+    from videoshadows.cli import main
 
     store = Store(tmp_path / "queue.sqlite3")
     store.add(
@@ -59,11 +59,11 @@ def test_recovery_cannot_cancel_new_owner(tmp_path):
         def create_time(self):
             other.interrupt_owner("old")
             other.retry([job])
-            with patch("videobot.storage.psutil.Process", real):
+            with patch("videoshadows.storage.psutil.Process", real):
                 other.claim("new")
             raise psutil.NoSuchProcess(123)
 
-    with patch("videobot.storage.psutil.Process", return_value=Dead()):
+    with patch("videoshadows.storage.psutil.Process", return_value=Dead()):
         assert store.recover() == 0
     assert store.rows()[0]["status"] == "running"
     assert store.rows()[0]["owner"] == "new"
@@ -74,7 +74,7 @@ def test_recovery_cannot_cancel_new_owner(tmp_path):
 def test_thumbnail_lifetime(qtbot, tmp_path):
     from PySide6.QtCore import QEvent
     from PySide6.QtWidgets import QApplication
-    from videobot.app import MainWindow
+    from videoshadows.app import MainWindow
 
     win = MainWindow(tmp_path / "queue.sqlite3")
     qtbot.addWidget(win)
@@ -93,8 +93,8 @@ def test_thumbnail_lifetime(qtbot, tmp_path):
 
 
 def test_broken_gallery_and_mixed_add_preserve_success(media_site, tmp_path, capsys):
-    from videobot.discovery import Discovery
-    from videobot.cli import main
+    from videoshadows.discovery import Discovery
+    from videoshadows.cli import main
 
     origin, web = media_site
     (web / "broken.html").write_text(
@@ -191,7 +191,7 @@ def test_audio_formats(media_site, tmp_path, format):
 
 
 def test_precise_clip_and_integrity(media_site, tmp_path):
-    from videobot.library import verify, export_library
+    from videoshadows.library import verify, export_library
 
     origin, _ = media_site
     options = Options(
@@ -216,7 +216,7 @@ def test_precise_clip_and_integrity(media_site, tmp_path):
 def test_diagnostics_async_and_ui_workflows(qtbot, tmp_path):
     import time
     from PySide6.QtCore import QTimer
-    from videobot.app import MainWindow
+    from videoshadows.app import MainWindow
 
     win = MainWindow(tmp_path / "queue.sqlite3")
     qtbot.addWidget(win)
@@ -262,14 +262,14 @@ def test_diagnostics_async_and_ui_workflows(qtbot, tmp_path):
 
 
 def test_maintenance_never_removes_completed_media_or_running_partials(tmp_path):
-    from videobot.maintenance import staging, restore_backup
+    from videoshadows.maintenance import staging, restore_backup
 
     store = Store(tmp_path / "queue.sqlite3")
     job, _ = store.add(Candidate("https://example.org/a"), Options(destination=str(tmp_path / "media")))
-    partial = tmp_path / "media" / ".videobot-staging" / job
+    partial = tmp_path / "media" / ".videoshadows-staging" / job
     partial.mkdir(parents=True)
     (partial / "download.part").write_bytes(b"123")
-    completed = tmp_path / "media" / ("VideoBot-" + job)
+    completed = tmp_path / "media" / ("VideoShadows-" + job)
     completed.mkdir()
     (completed / "keep.mp4").write_bytes(b"keep")
     assert staging(store, [job])[0]["bytes"] == 3
@@ -332,7 +332,7 @@ def test_legacy_identity_and_nonfinite_limits(tmp_path):
 
 
 def test_cli_edit_export_and_selected_run(tmp_path, capsys):
-    from videobot.cli import main
+    from videoshadows.cli import main
 
     store = Store(tmp_path / "queue.sqlite3")
     a, _ = store.add(Candidate("https://example.org/a"), Options())
@@ -342,7 +342,10 @@ def test_cli_edit_export_and_selected_run(tmp_path, capsys):
     changes = tmp_path / "changes.json"
     changes.write_text(json.dumps({"max_bytes": 100000}))
     assert main(prefix + ["edit", a, str(changes)]) == 0
-    with patch("videobot.engine.Downloader.download", return_value=str(tmp_path)), patch.object(Cancellation, "wait"):
+    with (
+        patch("videoshadows.engine.Downloader.download", return_value=str(tmp_path)),
+        patch.object(Cancellation, "wait"),
+    ):
         assert main(prefix + ["run", "--ids", a]) == 0
     store = Store(store.path)
     states = {r["id"]: r for r in store.rows()}
@@ -352,7 +355,7 @@ def test_cli_edit_export_and_selected_run(tmp_path, capsys):
 
 
 def test_image_disguised_as_video_is_rejected(tmp_path):
-    from videobot.runtime import media_probe
+    from videoshadows.runtime import media_probe
 
     image = tmp_path / "fake.mp4"
     subprocess.run(

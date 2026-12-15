@@ -1,7 +1,7 @@
-from videobot.models import Candidate, Options
-from videobot.storage import Store, output_identity
-from videobot.app import MainWindow
-from videobot.discovery import MEDIA_EXTENSIONS
+from videoshadows.models import Candidate, Options
+from videoshadows.storage import Store, output_identity
+from videoshadows.app import MainWindow
+from videoshadows.discovery import MEDIA_EXTENSIONS
 
 
 def test_generic_identity_is_scoped_to_url(tmp_path):
@@ -47,7 +47,7 @@ def test_typed_tools_path_and_raw_audio(qtbot, tmp_path):
 
 def test_indexed_phrase_search_and_background_config(tmp_path):
     import json
-    from videobot.background import agent_config
+    from videoshadows.background import agent_config
 
     store = Store(tmp_path / "q.sqlite3")
     jid, _ = store.add(Candidate("https://example.org/media", title="Example"), Options())
@@ -62,7 +62,7 @@ def test_indexed_phrase_search_and_background_config(tmp_path):
     assert not store.search_transcripts("source", words=True)
     store.close()
     config = agent_config(
-        "/Applications/VideoBot.app/Contents/MacOS/VideoBot", "/tmp/queue with spaces.sqlite3", tmp_path
+        "/Applications/VideoShadows.app/Contents/MacOS/VideoShadows", "/tmp/queue with spaces.sqlite3", tmp_path
     )
     assert config["ProgramArguments"][2] == "/tmp/queue with spaces.sqlite3"
     assert config["StartInterval"] == 60
@@ -95,9 +95,9 @@ def test_scheduling_does_not_change_untouched_fields(qtbot, tmp_path):
 
 def test_raw_audio_links_and_audio_only_height_ceiling(media_site, tmp_path):
     import subprocess
-    from videobot.discovery import Discovery
-    from videobot.downloader import Downloader
-    from videobot.runtime import Cancellation
+    from videoshadows.discovery import Discovery
+    from videoshadows.downloader import Downloader
+    from videoshadows.runtime import Cancellation
 
     origin, web = media_site
     for ext in ("flac", "aac"):
@@ -138,7 +138,7 @@ def test_raw_audio_links_and_audio_only_height_ceiling(media_site, tmp_path):
 
 
 def test_paged_native_controls_keep_selection_and_bound_widgets(qtbot):
-    from videobot.table import StableTable
+    from videoshadows.table import StableTable
 
     view = StableTable(5)
     qtbot.addWidget(view)

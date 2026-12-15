@@ -1,24 +1,24 @@
 ; HISTORICAL / UNMAINTAINED: Linux and Windows versions will no longer be updated going forward.
-; VideoBot is maintained for macOS on Apple silicon (arm64) only.
-#define AppVersion GetEnv('VIDEOBOT_VERSION')
+; VideoShadows is maintained for macOS on Apple silicon (arm64) only.
+#define AppVersion GetEnv('VIDEOSHADOWS_VERSION')
 [Setup]
-AppName=VideoBot
+AppName=VideoShadows
 AppVersion={#AppVersion}
 AppId={{D61B3284-5C3E-40CC-9CAC-298B83E6DBA0}
-DefaultDirName={localappdata}\Programs\VideoBot
-DefaultGroupName=VideoBot
+DefaultDirName={localappdata}\Programs\VideoShadows
+DefaultGroupName=VideoShadows
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=VideoBot-{#AppVersion}-Windows-Setup
+OutputBaseFilename=VideoShadows-{#AppVersion}-Windows-Setup
 Compression=lzma2
 SolidCompression=yes
-UninstallDisplayIcon={app}\VideoBot.exe
+UninstallDisplayIcon={app}\VideoShadows.exe
 [Files]
-Source: "..\dist\VideoBot\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\VideoShadows\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\VideoBot"; Filename: "{app}\VideoBot.exe"
-Name: "{userdesktop}\VideoBot"; Filename: "{app}\VideoBot.exe"; Tasks: desktopicon
+Name: "{group}\VideoShadows"; Filename: "{app}\VideoShadows.exe"
+Name: "{userdesktop}\VideoShadows"; Filename: "{app}\VideoShadows.exe"; Tasks: desktopicon
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [Run]
-Filename: "{app}\VideoBot.exe"; Description: "Launch VideoBot"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\VideoShadows.exe"; Description: "Launch VideoShadows"; Flags: nowait postinstall skipifsilent

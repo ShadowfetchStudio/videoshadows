@@ -8,13 +8,13 @@
 4. Choose **Export marked clip** and a destination. A supervised worker verifies the original, re-encodes the range and creates a new completed library item. Stop cancels the background operation.
 5. The new manifest records the parent job ID, source hash and relative start/end. Original files and manifests stay unchanged. Accuracy is limited to the source frame/sample timing.
 
-Video clips are H.264/AAC MP4, audio-only clips are AAC M4A. The source job's size limit and free-space reserve apply. Output encodes have a 24-hour time budget. A forced process termination can leave a `.videobot-clip-*` staging directory; it is not a completed clip. Such leftovers may be manually removed only after confirming no task is using them. An interruption between final publication and database insertion can leave a valid bundle not yet listed in Library; the file is retained. Settings → Recovery / import bundles registers verified orphan clips without re-encoding.
+Video clips are H.264/AAC MP4, audio-only clips are AAC M4A. The source job's size limit and free-space reserve apply. Output encodes have a 24-hour time budget. A forced process termination can leave a `.videoshadows-clip-*` staging directory; it is not a completed clip. Such leftovers may be manually removed only after confirming no task is using them. An interruption between final publication and database insertion can leave a valid bundle not yet listed in Library; the file is retained. Settings → Recovery / import bundles registers verified orphan clips without re-encoding.
 
 ## Reconnect a moved drive
 
 Select completed items in Library and choose **Relink moved media**. Point at a moved bundle or the new containing folder. Search is limited to 20,000 directories and eight levels, excludes hidden directories and does not follow directory symlinks. Narrow the chosen root if a limit is reached. Unrelated media is ignored.
 
-VideoBot requires the matching manifest job ID and original output settings, then verifies all listed file sizes and SHA-256 hashes. Multiple copies of a job are reported as ambiguous; select the desired single bundle folder. Missing/corrupt/mismatched jobs retain their original paths. Results appear in the activity log. Successfully verified items can relink even when another selected item fails. Active transcript sidecars must also match; an incomplete older copy is refused. No files move or get deleted. Only completed items are supported; pending download destinations must be edited separately.
+VideoShadows requires the matching manifest job ID and original output settings, then verifies all listed file sizes and SHA-256 hashes. Multiple copies of a job are reported as ambiguous; select the desired single bundle folder. Missing/corrupt/mismatched jobs retain their original paths. Results appear in the activity log. Successfully verified items can relink even when another selected item fails. Active transcript sidecars must also match; an incomplete older copy is refused. No files move or get deleted. Only completed items are supported; pending download destinations must be edited separately.
 
 ## Transcribe and find a quotation
 
@@ -31,10 +31,10 @@ Moving the whole media bundle preserves sidecars; relinking updates playback pat
 ## Headless equivalents
 
 ```sh
-videobot --db /path/to/queue.sqlite3 clip JOB_ID 12.5 22.5 /media/clips
-videobot --db /path/to/queue.sqlite3 relink /new-drive/library JOB_ID OTHER_JOB_ID
-videobot --db /path/to/queue.sqlite3 transcribe JOB_ID --model tiny --allow-download
-videobot --db /path/to/queue.sqlite3 search-transcripts "search phrase"
+videoshadows --db /path/to/queue.sqlite3 clip JOB_ID 12.5 22.5 /media/clips
+videoshadows --db /path/to/queue.sqlite3 relink /new-drive/library JOB_ID OTHER_JOB_ID
+videoshadows --db /path/to/queue.sqlite3 transcribe JOB_ID --model tiny --allow-download
+videoshadows --db /path/to/queue.sqlite3 search-transcripts "search phrase"
 ```
 
 For offline transcription omit `--allow-download` after the chosen model is cached. A missing cache fails visibly. Existing `backup`, `remove`, `restore`, `verify` and export commands continue to work. Transcript content is private application data; share backups and sidecars intentionally.

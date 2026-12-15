@@ -13,12 +13,12 @@ from unittest.mock import MagicMock, patch
 import psutil
 import pytest
 
-from videobot.discovery import Discovery
-from videobot.downloader import Downloader
-from videobot.models import Candidate, Options
-from videobot.runtime import Cancellation, media_probe
-from videobot.storage import Store
-from videobot.worker import TaskWorker
+from videoshadows.discovery import Discovery
+from videoshadows.downloader import Downloader
+from videoshadows.models import Candidate, Options
+from videoshadows.runtime import Cancellation, media_probe
+from videoshadows.storage import Store
+from videoshadows.worker import TaskWorker
 
 
 def opt(tmp_path, **extra):
@@ -82,7 +82,7 @@ def test_hls_manifest_actual_download(media_site, tmp_path):
 
 
 def test_embed_discovery_does_not_raw_download(browser):
-    from videobot.discovery import SCAN
+    from videoshadows.discovery import SCAN
 
     page = browser.new_page()
     page.route(
@@ -94,7 +94,7 @@ def test_embed_discovery_does_not_raw_download(browser):
     page.goto("https://example.com/page")
     data = page.evaluate(SCAN)
     assert data["media"] == ["https://www.youtube.com/embed/example"]
-    from videobot.discovery import is_native
+    from videoshadows.discovery import is_native
 
     assert is_native("https://www.youtube.com/embed/abcdefghijk")
     page.close()
@@ -169,7 +169,7 @@ def test_live_transfer_stop_bounded_and_queue_cancelled(qtbot, tmp_path):
         qtbot.waitUntil(lambda: not worker.isRunning(), timeout=8000)
         assert time.monotonic() - started < 7
         assert store.rows()[0]["status"] == "cancelled"
-        assert not (tmp_path / "library" / ("VideoBot-" + job)).exists()
+        assert not (tmp_path / "library" / ("VideoShadows-" + job)).exists()
         assert any(e.get("status") == "cancelled" for e in events)
     finally:
         release.set()

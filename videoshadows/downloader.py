@@ -97,11 +97,11 @@ class Downloader:
                 raise RuntimeError(f"{tool} is missing. Install FFmpeg and run Diagnostics.")
         root = Path(self.options.destination)
         root.mkdir(parents=True, exist_ok=True)
-        stage = root / ".videobot-staging" / job_id
+        stage = root / ".videoshadows-staging" / job_id
         work = stage / (f"work-{revision}" if revision else "work")
         work.mkdir(parents=True, exist_ok=True)
         self.budget(root)
-        final = root / ("VideoBot-" + job_id + (f"-r{revision}" if revision else ""))
+        final = root / ("VideoShadows-" + job_id + (f"-r{revision}" if revision else ""))
         # A previous process may have finalized before its queue commit. Recover only our exact manifest.
         if final.exists():
             manifest_path = final / "manifest.json"
@@ -251,7 +251,7 @@ class Downloader:
                 self.budget(work, dir_bytes(work))
                 last_budget = now
 
-        returncode = run_task_subprocess(data, on_event, on_tick=on_tick, prefix="videobot-transfer-")
+        returncode = run_task_subprocess(data, on_event, on_tick=on_tick, prefix="videoshadows-transfer-")
         if returncode or not result:
             raise RuntimeError(error or f"Transfer process exited without an output (status {returncode}).")
         media = Path(result["path"]).resolve()
@@ -335,7 +335,7 @@ class Downloader:
         jar = load_cookie_jar(self.options)
         if jar is not None:
             session.cookies.update(jar)
-        headers = {"User-Agent": "VideoBot/2.0", "Accept-Encoding": "identity"}
+        headers = {"User-Agent": "VideoShadows/2.0", "Accept-Encoding": "identity"}
         if candidate.referer:
             # Reopen the containing page in this job to obtain fresh scoped session cookies.
             from playwright.sync_api import sync_playwright

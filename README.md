@@ -1,12 +1,12 @@
-# VideoBot
+# VideoShadows
 
 **Discover media, choose what to save, and keep a reliable download library.**
 
-VideoBot is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.7 introduces an Apple-native macOS sidebar interface with SF Pro typography, adaptive Light/Dark/System themes, color-coded queue status badges, 28× faster in-memory search filtering, and faster static-page discovery — while preserving every inspection, queueing, clipping, transcription, pipeline CLI, and recovery capability.
+VideoShadows is a Python/PySide6 desktop app and headless CLI built around yt-dlp, Playwright and FFmpeg. Version 2.7 introduces an Apple-native macOS sidebar interface with SF Pro typography, adaptive Light/Dark/System themes, color-coded queue status badges, 28× faster in-memory search filtering, and faster static-page discovery — while preserving every inspection, queueing, clipping, transcription, pipeline CLI, and recovery capability.
 
 > **Maintained platform: macOS on Apple silicon only.** Linux and Windows versions will no longer be updated going forward — earlier Windows/Linux packages remain available in historical releases only. See the [Apple silicon guide](docs/MAC-2.3.md) for capabilities, workflows and limitations.
 
-![VideoBot desktop preview with example fixture](docs/images/desktop.png)
+![VideoShadows desktop preview with example fixture](docs/images/desktop.png)
 
 ## Capabilities
 
@@ -29,11 +29,11 @@ VideoBot is a Python/PySide6 desktop app and headless CLI built around yt-dlp, P
 
 ## Desktop build downloads
 
-Published versions appear on [GitHub Releases](https://github.com/ShadowfetchStudio/videobot/releases). For development builds, open a successful [Desktop packages workflow](https://github.com/ShadowfetchStudio/videobot/actions/workflows/build.yml) and download the artifact for your system (GitHub sign-in required). Each artifact contains the package and `SHA256SUMS.txt`:
+Published versions appear on [GitHub Releases](https://github.com/ShadowfetchStudio/videoshadows/releases). For development builds, open a successful [Desktop packages workflow](https://github.com/ShadowfetchStudio/videoshadows/actions/workflows/build.yml) and download the artifact for your system (GitHub sign-in required). Each artifact contains the package and `SHA256SUMS.txt`:
 
 | System | Package | Installation |
 |---|---|---|
-| macOS Apple silicon | `VideoBot-2.7.0-macOS-arm64.dmg` | Copy VideoBot to Applications. |
+| macOS Apple silicon | `VideoShadows-2.7.0-macOS-arm64.dmg` | Copy VideoShadows to Applications. |
 
 Workflow artifacts are development builds; a published release is separately identified by its version tag and release notes. Packages bundle Python, Qt, the local speech engine and headless Chromium, but still require FFmpeg/ffprobe and a supported JavaScript runtime as described below. The Mac application is ad-hoc signed, not Developer ID signed or notarized; verify provenance and checksums before choosing whether to run them. **Linux and Windows versions will no longer be updated going forward (macOS Apple silicon only)**; Intel macOS is also not a maintained target.
 
@@ -42,8 +42,8 @@ Workflow artifacts are development builds; a published release is separately ide
 Use **Python 3.12 on an Apple silicon Mac** (the tested release environment).
 
 ```sh
-git clone https://github.com/ShadowfetchStudio/videobot.git
-cd videobot
+git clone https://github.com/ShadowfetchStudio/videoshadows.git
+cd videoshadows
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
@@ -56,15 +56,15 @@ Install **FFmpeg and ffprobe** and put them on PATH:
 
 On macOS, the app also searches the standard Homebrew, `~/.local/bin` and `~/.deno/bin` directories when launched from Finder, preserving any existing PATH choices.
 
-Full YouTube support also needs a supported JavaScript runtime. Install [Deno](https://docs.deno.com/runtime/getting_started/installation/) or a current Node.js release. The Python installation includes `yt-dlp[default]` and its EJS dependency. VideoBot detects Deno first, then Node. See [yt-dlp's current requirements](https://github.com/yt-dlp/yt-dlp#dependencies).
+Full YouTube support also needs a supported JavaScript runtime. Install [Deno](https://docs.deno.com/runtime/getting_started/installation/) or a current Node.js release. The Python installation includes `yt-dlp[default]` and its EJS dependency. VideoShadows detects Deno first, then Node. See [yt-dlp's current requirements](https://github.com/yt-dlp/yt-dlp#dependencies).
 
 ```sh
-videobot doctor
-videobot-desktop
+videoshadows doctor
+videoshadows
 # Or: python run.py
 ```
 
-For reproducible development, see [development and packaging](docs/DEVELOPMENT.md). The original `VideoBot.app` in the checkout remains a source launcher: it is **not** the new self-contained Python/Qt build. Keep that launcher beside `run.py`; its environment must still be installed.
+For reproducible development, see [development and packaging](docs/DEVELOPMENT.md). The original `VideoShadows.app` in the checkout remains a source launcher: it is **not** the new self-contained Python/Qt build. Keep that launcher beside `run.py`; its environment must still be installed.
 
 ## Desktop workflow
 
@@ -81,27 +81,27 @@ Authentication choices are session-only. Choose the needed browser or cookie fil
 
 ## Outputs and preservation
 
-Each completed job is published as `VideoBot-<job-id>/` under the chosen destination. Format-affecting edits use a revision suffix such as `-r1`; old output folders are preserved. The folder contains title-named final media, requested sidecars and `manifest.json`. A hidden `.videobot-staging/` directory holds unfinished job files; interrupted work never appears as a completed final folder. Do not delete staging files while a job is running.
+Each completed job is published as `VideoShadows-<job-id>/` under the chosen destination. Format-affecting edits use a revision suffix such as `-r1`; old output folders are preserved. The folder contains title-named final media, requested sidecars and `manifest.json`. A hidden `.videoshadows-staging/` directory holds unfinished job files; interrupted work never appears as a completed final folder. Do not delete staging files while a job is running.
 
-VideoBot checks real media streams instead of rejecting valid clips based on file size. It does not delete pre-existing user files. Removing queue records hides them until restored; it does not remove media. Selected idle partials can be inventoried and cleaned explicitly. Query parameters are redacted from exported source URLs to avoid leaking signed credentials; the private queue retains URLs needed for retry. Rights notes default to **unknown** and should be checked before reuse.
+VideoShadows checks real media streams instead of rejecting valid clips based on file size. It does not delete pre-existing user files. Removing queue records hides them until restored; it does not remove media. Selected idle partials can be inventoried and cleaned explicitly. Query parameters are redacted from exported source URLs to avoid leaking signed credentials; the private queue retains URLs needed for retry. Rights notes default to **unknown** and should be checked before reuse.
 
 ## Headless CLI
 
 ```sh
-videobot inspect "https://example.com/videos"
-videobot add "https://example.com/video.mp4" --destination "/path/to/library" --quality 1080 --container mp4
-videobot list
-videobot run
-videobot retry JOB_ID
-videobot run --cookie-browser firefox
+videoshadows inspect "https://example.com/videos"
+videoshadows add "https://example.com/video.mp4" --destination "/path/to/library" --quality 1080 --container mp4
+videoshadows list
+videoshadows run
+videoshadows retry JOB_ID
+videoshadows run --cookie-browser firefox
 
 # Composable workflow & stack commands (2.5.0+)
-videobot profiles list
-videobot pipeline "https://example.com/video.mp4" --profile "Editing H.264" --project "edit-stack" --export-json library.json --json
-cat urls.txt | videobot pipeline --stdin --profile "Audio MP3" --transcribe tiny --json
+videoshadows profiles list
+videoshadows pipeline "https://example.com/video.mp4" --profile "Editing H.264" --project "edit-stack" --export-json library.json --json
+cat urls.txt | videoshadows pipeline --stdin --profile "Audio MP3" --transcribe tiny --json
 ```
 
-Use `videobot --db /path/to/queue.sqlite3 ...` for an alternate queue. Set `VIDEOBOT_HOME` to relocate application data. CLI inspection emits JSON events suitable for automation. Source URLs and account access must be authorized by the user running the app.
+Use `videoshadows --db /path/to/queue.sqlite3 ...` for an alternate queue. Set `VIDEOSHADOWS_HOME` to relocate application data. CLI inspection emits JSON events suitable for automation. Source URLs and account access must be authorized by the user running the app.
 
 ## Important limits
 
@@ -118,7 +118,7 @@ Use `videobot --db /path/to/queue.sqlite3 ...` for an alternate queue. Set `VIDE
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Reproduction fixtures should be local/generated and must not contain account cookies or signed URLs. Changes to the downloader should include failure-path tests, not only a successful transfer.
 
-[Support ShadowfetchStudio](https://www.buymeacoffee.com/shadowfetcu) · [Report a bug](https://github.com/ShadowfetchStudio/videobot/issues)
+[Support ShadowfetchStudio](https://www.buymeacoffee.com/shadowfetcu) · [Report a bug](https://github.com/ShadowfetchStudio/videoshadows/issues)
 
 ## Preview, clip, relink and search speech
 
@@ -129,10 +129,10 @@ If a drive or folder moved, select the affected completed items and choose **Rel
 For speech, choose a model in the preview and enable **Allow model download on first use** for the initial download from Hugging Face. Tiny is the fastest (~75 MB), base is balanced (~145 MB), small is slower (~485 MB). Models are cached beside the queue database under `speech-models`; subsequent runs work offline with the checkbox off. No API key or cloud transcription account is needed. Use **Search all transcripts** in Library to find a phrase and double-click to seek. Automatic transcripts need review; silence can produce an empty transcript. There is no speaker labeling or translation mode.
 
 ```sh
-videobot clip JOB_ID 12.5 22.5 "/media/clips"
-videobot relink "/new-drive/research" JOB_ID ANOTHER_JOB_ID
-videobot transcribe JOB_ID --model tiny --allow-download
-videobot search-transcripts "golden telescope"
+videoshadows clip JOB_ID 12.5 22.5 "/media/clips"
+videoshadows relink "/new-drive/research" JOB_ID ANOTHER_JOB_ID
+videoshadows transcribe JOB_ID --model tiny --allow-download
+videoshadows search-transcripts "golden telescope"
 ```
 
 Speech uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) locally by default. For Apple Metal acceleration, install `whisper-cpp` with Homebrew and select a local GGML `.bin` model in Preview. This optional engine and its model are not bundled. PyAV is constrained below version 19 because faster-whisper 1.2.1 uses an API removed in PyAV 19; a real audio-decoding regression test covers compatibility. See the [current workflows and limits](docs/MAC-2.3.md).

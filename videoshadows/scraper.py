@@ -1,6 +1,6 @@
 """Compatibility adapter for the original SmartVideoScraper interface.
 
-New integrations should use videobot.engine and the durable queue directly.
+New integrations should use videoshadows.engine and the durable queue directly.
 """
 
 from .discovery import Discovery

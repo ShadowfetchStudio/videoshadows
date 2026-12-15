@@ -333,7 +333,7 @@ def playwright_cookies(source):
     ]
 
 
-def run_task_subprocess(request, on_event, on_tick=None, *, prefix="videobot-", env=None, before_spawn=None):
+def run_task_subprocess(request, on_event, on_tick=None, *, prefix="videoshadows-", env=None, before_spawn=None):
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix=prefix) as temporary:
@@ -346,7 +346,7 @@ def run_task_subprocess(request, on_event, on_tick=None, *, prefix="videobot-", 
         command = (
             [sys.executable, "--worker-task", str(req_path)]
             if getattr(sys, "frozen", False)
-            else [sys.executable, "-m", "videobot.cli", "_task", str(req_path)]
+            else [sys.executable, "-m", "videoshadows.cli", "_task", str(req_path)]
         )
         kwargs = (
             {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}

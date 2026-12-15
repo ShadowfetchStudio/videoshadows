@@ -11,7 +11,7 @@ from packaging.requirements import Requirement
 def collect(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    pending = [("videobot-desktop", set())]
+    pending = [("videoshadows", set())]
     seen = set()
     entries = []
     while pending:

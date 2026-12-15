@@ -8,11 +8,11 @@ from unittest.mock import patch, Mock
 
 import pytest
 
-from videobot.library import verify
-from videobot.media_tools import create_clip, file_record, relink, save_transcript, transcribe
-from videobot.models import Candidate, Options
-from videobot.runtime import Cancellation, Cancelled
-from videobot.storage import Store
+from videoshadows.library import verify
+from videoshadows.media_tools import create_clip, file_record, relink, save_transcript, transcribe
+from videoshadows.models import Candidate, Options
+from videoshadows.runtime import Cancellation, Cancelled
+from videoshadows.storage import Store
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def saved(tmp_path, media_site):
     options = Options(destination=str(tmp_path / "original"), min_free_bytes=0)
     job_id, _ = store.add(Candidate("https://example.org/media", title="Fixture"), options)
     store.claim("fixture")
-    root = tmp_path / "original" / ("VideoBot-" + job_id)
+    root = tmp_path / "original" / ("VideoShadows-" + job_id)
     root.mkdir(parents=True)
     media = root / "fixture.mp4"
     shutil.copy2(web / "tiny.mp4", media)
@@ -139,7 +139,7 @@ def test_transcription_backend_offline_policy_and_failure_atomicity(saved):
     factory = Mock(return_value=engine)
     # Production loads PyAV/Whisper in a child, never beside Qt's FFmpeg backend.
     with (
-        patch("videobot.media_tools.media_probe"),
+        patch("videoshadows.media_tools.media_probe"),
         patch.dict(sys.modules, {"faster_whisper": SimpleNamespace(WhisperModel=factory)}),
     ):
         result = transcribe(store, job["id"], "tiny", False, Cancellation(), lambda *a, **k: None)
@@ -147,7 +147,7 @@ def test_transcription_backend_offline_policy_and_failure_atomicity(saved):
         assert factory.call_args.kwargs["local_files_only"] is True
     before = store.transcript(job["id"])
     with (
-        patch("videobot.media_tools.media_probe"),
+        patch("videoshadows.media_tools.media_probe"),
         patch.dict(
             sys.modules, {"faster_whisper": SimpleNamespace(WhisperModel=Mock(side_effect=RuntimeError("no model")))}
         ),
@@ -158,8 +158,8 @@ def test_transcription_backend_offline_policy_and_failure_atomicity(saved):
 
 
 def test_player_load_seek_and_persist_markers(saved, qtbot):
-    from videobot.app import MainWindow
-    from videobot.player import MediaDialog
+    from videoshadows.app import MainWindow
+    from videoshadows.player import MediaDialog
 
     store, job = saved
     window = MainWindow(store.path)
@@ -205,7 +205,7 @@ def test_real_audio_decoder_compatibility(tmp_path):
 
 
 def test_audio_backend_fallback_preserves_explicit_and_active_services(tmp_path, monkeypatch):
-    from videobot.runtime import configure_audio_backend
+    from videoshadows.runtime import configure_audio_backend
 
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setenv("PIPEWIRE_RUNTIME_DIR", str(tmp_path))
@@ -234,7 +234,7 @@ def test_relink_rejects_old_copy_missing_active_transcript(saved, tmp_path):
 
 
 def test_import_orphan_clip_and_collection(saved, tmp_path):
-    from videobot.recovery import import_bundles, export_collection
+    from videoshadows.recovery import import_bundles, export_collection
 
     store, job = saved
     with store.db:
@@ -275,9 +275,9 @@ def test_import_orphan_clip_and_collection(saved, tmp_path):
 
 def test_metal_backend_spoken_fixture(saved, tmp_path):
     import os
-    from videobot.media_tools import transcribe_cpp
+    from videoshadows.media_tools import transcribe_cpp
 
-    model = os.environ.get("VIDEOBOT_METAL_MODEL")
+    model = os.environ.get("VIDEOSHADOWS_METAL_MODEL")
     if not model:
         pytest.skip("Optional local Metal model not configured")
     store, job = saved
@@ -318,7 +318,7 @@ def test_metal_backend_spoken_fixture(saved, tmp_path):
 
 
 def test_import_rejects_wrong_transcript_and_rolls_back_invalid_segments(saved, tmp_path):
-    from videobot.recovery import import_bundles
+    from videoshadows.recovery import import_bundles
 
     store, job = saved
     digest = file_record(Path(job["output"]) / "fixture.mp4", Cancellation())["sha256"]

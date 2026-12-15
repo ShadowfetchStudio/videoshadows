@@ -122,8 +122,8 @@ def create_clip(store, job_id, start, end, destination, cancel, emit, name=None)
     destination = Path(destination).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     new_id = uuid.uuid4().hex
-    work = destination / (".videobot-clip-" + new_id)
-    final = destination / ("VideoBot-" + new_id)
+    work = destination / (".videoshadows-clip-" + new_id)
+    final = destination / ("VideoShadows-" + new_id)
     work.mkdir()
     output = work / ("clip.m4a" if audio_only else "clip.mp4")
     try:
@@ -327,7 +327,7 @@ def transcribe_cpp(store, job_id, model_path, cancel, emit):
     executable = shutil.which("whisper-cli")
     if not executable:
         raise ValueError(
-            "Install whisper.cpp (brew install whisper-cpp), then restart VideoBot or choose its tools folder."
+            "Install whisper.cpp (brew install whisper-cpp), then restart VideoShadows or choose its tools folder."
         )
     model = Path(model_path).expanduser()
     if not model.is_file() or model.suffix != ".bin":

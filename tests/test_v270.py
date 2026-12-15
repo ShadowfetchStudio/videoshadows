@@ -1,4 +1,4 @@
-"""Performance, security, workflow, and Apple-native UI tests for VideoBot 2.7.0."""
+"""Performance, security, workflow, and Apple-native UI tests for the 2.7.0 release."""
 
 import json
 import time
@@ -7,10 +7,10 @@ from unittest.mock import patch
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from videobot.app import MainWindow
-from videobot.library import bundle_files
-from videobot.models import Candidate, Options
-from videobot.runtime import read_safe_json
+from videoshadows.app import MainWindow
+from videoshadows.library import bundle_files
+from videoshadows.models import Candidate, Options
+from videoshadows.runtime import read_safe_json
 
 
 def test_in_memory_filter_cache_avoids_redundant_sqlite_reads(qtbot, tmp_path):

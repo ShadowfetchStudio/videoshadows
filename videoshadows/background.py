@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-LABEL = "com.shadowfetchstudio.videobot.queue"
+LABEL = "com.shadowfetchstudio.videoshadows.queue"
 
 
 def agent_config(executable, database, log_folder):
@@ -26,7 +26,7 @@ def install(database):
         raise ValueError("Install the Apple silicon application in Applications before enabling background runs.")
     exe = Path(sys.executable).resolve()
     if "/Applications/" not in str(exe):
-        raise ValueError("Move VideoBot to Applications first; the launch agent needs a stable application path.")
+        raise ValueError("Move VideoShadows to Applications first; the launch agent needs a stable application path.")
     folder = Path(database).parent
     agent = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
     agent.parent.mkdir(parents=True, exist_ok=True)
