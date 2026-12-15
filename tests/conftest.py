@@ -15,8 +15,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # preferences: every test run gets a throwaway HOME. Playwright's default browser cache lives under HOME,
 # so keep pointing at the real one unless the bundled-browser mode is already selected.
 _real_browsers = Path.home() / "Library/Caches/ms-playwright"
-if "PLAYWRIGHT_BROWSERS_PATH" not in os.environ and _real_browsers.is_dir():
-    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(_real_browsers)
+if "PLAYWRIGHT_BROWSERS_PATH" not in os.environ:
+    import playwright
+
+    _bundled_browsers = Path(playwright.__file__).parent / "driver/package/.local-browsers"
+    if _real_browsers.is_dir():
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(_real_browsers)
+    elif _bundled_browsers.is_dir():
+        # Browsers installed with PLAYWRIGHT_BROWSERS_PATH=0 live inside the package; keep using them.
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = "0"
 os.environ["HOME"] = tempfile.mkdtemp(prefix="videoshadows-test-home-")
 for _key in ("VIDEOSHADOWS_HOME", "VIDEOBOT_HOME", "VIDEOSHADOWS_SKIP_MIGRATION"):
     os.environ.pop(_key, None)
