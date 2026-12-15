@@ -1,6 +1,6 @@
 # VideoShadows — agent guide
 
-VideoShadows (previously VideoBot) is a Python 3.12 / PySide6 desktop app and CLI for discovering, queueing, downloading, clipping and transcribing media, built on yt-dlp, Playwright and FFmpeg. macOS on Apple silicon only. Workspace-wide rules in `/Volumes/NVME1TB/AI-Workspace/AGENTS.md` also apply.
+VideoShadows (previously VideoBot) is a native macOS app (SwiftUI, `macos/`) for discovering, queueing, downloading, clipping and transcribing media. The work is done by a Python 3.12 engine (yt-dlp, Playwright, FFmpeg, faster-whisper) that the app runs as a child process over a JSON-lines bridge (`docs/BRIDGE.md`); the same engine is the `videoshadows` CLI. The 2.x PySide6 UI is deprecated (see `docs/PARITY.md`). macOS 15+ on Apple silicon only. Workspace-wide rules in `/Volumes/NVME1TB/AI-Workspace/AGENTS.md` also apply.
 
 Start every session by reading `.ai-learning/SESSION_HANDOFF.md`, then `.ai-learning/PROJECT_PROFILE.md` and `KNOWN_ISSUES.md`. Record what you learn in the matching `.ai-learning/` file before you finish.
 
@@ -19,8 +19,20 @@ PLAYWRIGHT_BROWSERS_PATH=0 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest 
 .venv/bin/ruff format --check videoshadows tests run.py
 ```
 `tests/conftest.py` gives every run a throwaway HOME and blocks the real `defaults` tool. Keep it that way.
+```sh
+swift test --package-path macos --scratch-path <scratch>/swiftbuild    # warnings are errors
+```
 
 ## Build, sign, install
+Native app (what ships):
+```sh
+scripts/build_native.sh --out <scratch>/test-app --build-dir <scratch>/build --bundle-id com.shadowfetchstudio.videoshadows.test   # for anything you launch
+scripts/build_native.sh --out <scratch>/release --build-dir <scratch>/build     # real ID: build/sign/zip only, never launch
+INSTALL_DIR=<scratch>/apps scripts/install.sh --app <scratch>/release/VideoShadows.app
+```
+Launch test builds only with a temp HOME, `VIDEOSHADOWS_HOME` and `VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION=1`. `scripts/ax_audit.swift` audits/drives the running app; `scripts/measure_launch.swift` measures launch, CPU and memory.
+
+Deprecated Qt app:
 ```sh
 PLAYWRIGHT_BROWSERS_PATH=0 .venv/bin/python scripts/build.py --build-dir <scratch>/build --dist-dir <scratch>/dist
 scripts/sign_macos.sh <scratch>/dist/VideoShadows.app        # Apple Development (team MJ53Q33F9P) else ad hoc

@@ -1,5 +1,33 @@
 # Session handoff
 
+## 2026-12-15 — Stage B: native SwiftUI flagship (3.0.0)
+
+Done (local commits only; nothing pushed, tagged, released, installed in /Applications or added to the Dock):
+- JSON-lines engine bridge (`videoshadows/bridge.py`, `enginehost.py`, `docs/BRIDGE.md`) with pytest coverage; parent-PID watchdog for engine and workers.
+- SwiftUI app in `macos/` (Core client + UI + exe), 23 Swift tests, zero warnings with warnings-as-errors.
+- `scripts/build_native.sh` (engine without Qt + Swift release + inside-out hardened signing), `scripts/install.sh` now installs the native app (`--qt` for the old one).
+- README, CHANGELOG 3.0.0, ARCHITECTURE/DEVELOPMENT, `docs/PARITY.md`, new README screenshot.
+
+Parity: every Qt feature has a native location; rows marked Code/Owner in `docs/PARITY.md` are not verified end to end, so the Qt UI is deprecated but NOT removed.
+
+Next session should start with:
+1. A person at the Mac checks the Owner rows in `docs/PARITY.md` (real keyboard, drag and drop, notifications, background queue from /Applications, transcription with a model download).
+2. If all pass: remove the Qt UI and PySide6 (see IMPROVEMENT_BACKLOG "Next cycle").
+3. Investigate the single unexplained test-app exit (KNOWN_ISSUES) if it recurs.
+
+Scratch (may be deleted any time): `/private/tmp/claude-501/s/051361725017/scratchpad/videoshadows3/` → `release/VideoShadows.app`, the zip, `SHA256SUMS.txt`, `screenshots/{light,dark}/`, `logs/`, fixture library generator `fixture/make_fixture.py`, helper scripts `run.sh`/`quit.sh`/`shots-all.sh`.
+
+Commands that worked:
+```sh
+PLAYWRIGHT_BROWSERS_PATH=0 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
+swift test --package-path macos --scratch-path "$S/swiftbuild"
+scripts/build_native.sh --out "$S/test-app" --build-dir "$S/build" --bundle-id com.shadowfetchstudio.videoshadows.test [--reuse-engine]
+scripts/build_native.sh --out "$S/release" --build-dir "$S/build"        # real bundle ID: never launch it
+INSTALL_DIR="$S/apps" scripts/install.sh --app "$S/release/VideoShadows.app"
+swiftc -O -o "$S/ax" scripts/ax_audit.swift && "$S/ax" <pid> audit
+HOME=$T VIDEOSHADOWS_HOME=$T/data VIDEOSHADOWS_SKIP_PREFERENCES_MIGRATION=1 "$S/measure_launch" <app>/Contents/MacOS/VideoShadows 3 5
+```
+
 ## 2026-12-15 — Stage A: VideoBot → VideoShadows rebrand (2.8.0)
 
 Done (local commits only; nothing pushed, tagged, released or installed):

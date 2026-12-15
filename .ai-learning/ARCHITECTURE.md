@@ -1,4 +1,22 @@
-# Architecture (verified 2026-12-15, v2.8.0)
+# Architecture (verified 2026-12-15, v3.0.0)
+
+## Native app (3.0)
+
+| Piece | Role |
+|---|---|
+| `macos/Package.swift` | SwiftPM: `VideoShadowsCore` (lib), `VideoShadowsUI` (lib), `VideoShadows` (exe), two test targets. `-warnings-as-errors`, Swift 6 mode. |
+| `Core/EngineClient.swift` | actor; spawns the engine, ordered line reader → `AsyncStream<EngineEvent>`, request/response by id with timeouts and cancellation, restart backoff 0.5/1/2/4/8 s (reset after 60 s stable), `stop()` = close stdin → 8 s → SIGTERM → SIGKILL. |
+| `Core/Models.swift`, `JSONValue.swift` | Decoded jobs/candidates/progress etc. with explicit snake_case CodingKeys. |
+| `UI/AppModel.swift` | `@MainActor @Observable`; all UI state, engine event handling, 5 s due-item scheduler, wake refresh, undo for remove/restore, notices, notifications (opt-in). |
+| `UI/*View.swift`, `Commands.swift` | NavigationSplitView + Table + inspector, player window (AVPlayerView), Settings scene (7 panes), menus. |
+| `UI/EngineLocator.swift` | `VIDEOSHADOWS_ENGINE` → `VIDEOSHADOWS_ENGINE_PYTHON` (`-m videoshadows.bridge`) → bundled `engine/videoshadows-engine --bridge`. |
+| `videoshadows/bridge.py` | protocol v1 server: 47 methods, tasks run as the same worker subprocesses the Qt UI used; candidates kept engine-side behind `ref`s; `jobs.changed` from a 0.5 s fingerprint watcher. |
+| `videoshadows/enginehost.py` | frozen entry: `--bridge`, `--worker-task`, `--background-queue`, else CLI. |
+| `packaging/engine.spec`, `packaging/native/*` | PyInstaller onedir without Qt; Info.plist template; entitlements (app: none; engine: JIT, unsigned exec memory, no library validation). |
+| `scripts/build_native.sh` → `sign_macos.sh` | build engine + Swift release, assemble, sign inside-out with hardened runtime, verify. |
+
+## Engine (unchanged from 2.8 except bridge/enginehost/watchdog)
+
 
 Authoritative long-form doc: `docs/ARCHITECTURE.md`. Summary of what an agent needs:
 

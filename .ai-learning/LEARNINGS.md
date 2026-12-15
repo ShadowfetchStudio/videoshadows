@@ -10,3 +10,23 @@
 - PyInstaller output is already ad-hoc signed; `codesign --force --deep --sign <id>` re-signs it with the Apple Development identity and passes `--verify --deep --strict` (see TEST_HISTORY for the 2.8.0 result).
 - `git mv` stages the rename; a later `git rm` of a renamed file needs `-f`.
 - `osacompile` produces an applet with `Assets.car` + `CFBundleIconName`; to use a custom `.icns`, replace `applet.icns`, delete `Assets.car` and the `CFBundleIconName` key, then re-sign ad hoc.
+
+## 3.0.0 (native app)
+
+- `NSWindow` created in a unit test must set `isReleasedWhenClosed = false`, or closing it crashes the test runner (signal 11) under ARC.
+- An offscreen SwiftUI hierarchy exposes an almost empty accessibility tree and `cacheDisplay` misses the sidebar and vibrancy; test accessibility and take screenshots against the real running app.
+- CGEvent `postToPid` reaches menu key equivalents of a background app but not SwiftUI `onKeyPress`/first-responder handlers; drive buttons with `AXPress` instead.
+- An AXTable lookup that picks "the last table" falls back to the sidebar outline when the content table does not exist yet; wait for the content (e.g. count result checkboxes) before selecting rows.
+- In a grouped `Form`, a `TextField` inside an `HStack` gets its title put in the label column and the field collapses; hide the label and give a prompt.
+- Python engine as a child: dup stdout for the protocol and point fd 1 at stderr, so stray prints from libraries can never corrupt the JSON stream.
+- BSD `sort`/`cut` have no `-z`; sort paths deepest-first with awk on newline-separated input (paths in bundles contain no newlines).
+- `pyproject` version → Info.plist at build time; build number from `git rev-list --count HEAD`, so rebuild after the last commit for a final artifact.
+
+### Reusable across ShadowCode apps
+
+- **Engine bridge pattern:** keep an existing Python/CLI engine, add a `--bridge` JSON-lines mode (`{"v":1,"id","method","params"}` → `{"v":1,"id","ok",result|error}` + `{"v":1,"event",...}`), and a Swift actor client with ordered line reading, per-request timeouts, restart backoff and graceful stop. Files to copy: `videoshadows/bridge.py` (server skeleton), `macos/Sources/VideoShadowsCore/EngineClient.swift`, `Tests/VideoShadowsCoreTests/Fixtures/fake_engine.py` (crash/hang/ignore-SIGTERM modes for tests).
+- **Parent-PID watchdog** in every child process (`VIDEOSHADOWS_PARENT_PID`), so a force-quit app leaves no orphans.
+- **Inside-out signing** of a PyInstaller onedir inside an .app with hardened runtime: `scripts/sign_macos.sh` (native branch).
+- **Accessibility audit + automation without XCUITest:** `scripts/ax_audit.swift` (tree, audit for unnamed controls, press, set-text, select-row) compiled once with `swiftc`.
+- **Launch metrics:** `scripts/measure_launch.swift` (first window via CGWindowList, idle CPU and RSS summed over the app and its children).
+- **Never launch the real bundle ID in tests:** `cfprefsd` ignores HOME; build launched copies with a `.test` bundle ID.

@@ -1,10 +1,18 @@
 # Known issues
 
-- `docs/images/desktop.png` still shows the VideoBot-branded 2.7 UI; regenerate with `--smoke-ui` and fixture data.
 - Historical docs (`CHANGELOG` entries ≤ 2.7.0, `docs/RELEASE-AUDIT*`, `docs/AUDIT-RESOLUTION-2.3.md`, `docs/releases/`, `docs/EVERYDAY-UPGRADE-PLAN.md`, `docs/IMPLEMENTATION-PLAN.md`, `docs/CAPABILITIES-AND-WORKFLOWS.md`) intentionally keep the VideoBot name and old GitHub links.
-- The git remote still points at `ShadowfetchStudio/videobot`; README/CI links point at `ShadowfetchStudio/videoshadows`, which only resolves after the GitHub rename.
 - Release builds from CI are ad-hoc signed and not notarized. Local builds can be signed with an Apple Development certificate, which Gatekeeper on other Macs does not trust either.
 - `package_smoke.py` needs network access (tiny Whisper model download) and the `say` command.
 - Migration is blocked while any VideoBot process runs (detected by process name/command line via psutil). A VideoBot launched from an unusual path with a renamed executable would not be detected; the before/after inventory comparison is the second line of defence.
 - The legacy LaunchAgent prompt only appears when the plist exists AND launchd has it loaded; a plist that exists but is unloaded is ignored (it would not run anyway until next login, when it would load again unless disabled). Settings → Background Queue… offers the disable action whenever it is loaded.
 - `packaging/windows.iss` is unmaintained and untested (renamed only).
+
+## Native app (3.0)
+
+- Parity with the Qt UI is not fully verified: rows marked Code/Owner in `docs/PARITY.md` (real keyboard shortcuts in the player and ⌘L/⌘F focus, drag-and-drop, notification permission, background queue from /Applications, transcription with a model download, correct transcript, excerpts, edit/schedule sheets, relink, export collection, import bundles) were implemented but not exercised end to end.
+- Key events posted with CGEvent to an app that is not frontmost do not reach SwiftUI key handlers, so the automated checks pressed buttons through the accessibility API instead.
+- One unexplained exit of the test app (no crash report, engine gone too) during a screenshot run on 2026-12-15 while a slow download ran; two longer reruns of the same sequence did not reproduce it. Exit status is now recorded by the scratch run script; watch for it.
+- Failed downloads with tries left are started again by "Start due items automatically" (engine retry policy, same as Qt). Users may read it as a surprise retry.
+- `ImageRenderer`/`cacheDisplay` offscreen renders leave the sidebar blank and some text colours wrong; use real-window `screencapture -l` for screenshots.
+- The engine is ~460 MB of the 582 MB bundle (Chromium headless shell, CTranslate2, PyAV). Trimming is in the backlog.
+- Not notarized; Gatekeeper on other Macs will warn.

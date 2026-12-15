@@ -13,3 +13,16 @@ Measured on the owner's Mac mini (Apple silicon, macOS 27.2), 2026-12-15, v2.8.0
 Carried over from the 2.7.0 CHANGELOG (not re-measured in this session): 1,000-row live filter 42.6 ms → 1.5 ms with the job-row cache; 34 ms startup font-alias scan removed.
 
 Migration cost scales with the size of the VideoBot folder (it is a full copy plus SHA-256 of database files and an `integrity_check`). `speech-models/` can hold up to ~485 MB (small model); expect a few seconds on SSD in that case.
+
+## 3.0.0 native vs 2.8.0 Qt (same Mac, 2026-12-15, temp HOME, 3 runs, median; `scripts/measure_launch.swift`, 5 s settle)
+
+| What | Qt 2.8.0 | Native 3.0.0 |
+|---|---|---|
+| Time to first window | 0.443 s (0.947 / 0.443 / 0.434) | 0.380 s (1.515 cold / 0.380 / 0.379) |
+| Idle CPU after 5 s | 0.5 % | 0.0 % |
+| Resident memory (app + engine child) | 180 MB | 167 MB |
+| Bundle size | 673 MB | 582 MB (engine without Qt) |
+| Clean engine + app build | ~40 s (PyInstaller) | ~52 s first build; ~15 s Swift-only rebuild with `--reuse-engine` |
+| Swift tests | — | 23 tests, ~9 s |
+
+The Mac was shared with other agents (load average ~4–5) during these runs; numbers are indicative.

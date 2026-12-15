@@ -1,13 +1,14 @@
 # Project profile — VideoShadows
 
-- **What:** desktop media-download queue and local library (discover → select → queue → download → verify → clip/transcribe), plus a headless CLI on the same engine.
+- **What:** native macOS media-download queue and local library (discover → select → queue → download → verify → clip/transcribe), plus a headless CLI on the same engine.
 - **Name history:** VideoShadows was previously called VideoBot (renamed in 2.8.0, 2026-12-15). Sixth app of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows, VoiceShadows, SnapShadows, WireShadows).
-- **Version:** 2.8.0 (`videoshadows/__init__.py`, `pyproject.toml`; bundle versions come from `build-info.json`).
-- **Stack:** Python 3.12 (venv at `.venv`, 3.12.15), PySide6 6.10.2 (Essentials + Addons), yt-dlp 2026.11.23, Playwright (headless Chromium), faster-whisper (CPU int8) / optional whisper.cpp Metal, FFmpeg/ffprobe (external), SQLite (WAL), PyInstaller.
+- **Version:** 3.0.0 (`videoshadows/__init__.py`, `pyproject.toml`). Native bundle: CFBundleShortVersionString from `pyproject.toml`, CFBundleVersion = `git rev-list --count HEAD` (written by `scripts/build_native.sh`).
+- **Stack (3.0):** SwiftUI app in `macos/` (Swift 6 language mode, macOS 15+, Xcode 27.1 / Swift 6.4 on the owner's Mac, warnings are errors) + Python engine frozen with PyInstaller (no Qt) in `Contents/Resources/engine`, talking JSON lines (`docs/BRIDGE.md`).
+- **Engine stack:** Python 3.12 (venv at `.venv`, 3.12.15), PySide6 6.10.2 (Essentials + Addons), yt-dlp 2026.11.23, Playwright (headless Chromium), faster-whisper (CPU int8) / optional whisper.cpp Metal, FFmpeg/ffprobe (external), SQLite (WAL), PyInstaller.
 - **Platform:** macOS on Apple silicon only. Linux/Windows are no longer maintained (`packaging/windows.iss` is historical).
-- **Identifiers:** Python package `videoshadows`; distribution `videoshadows`; entry points `videoshadows` (CLI) and `videoshadows-desktop`; bundle id `com.shadowfetchstudio.videoshadows`; launch-agent label `com.shadowfetchstudio.videoshadows.queue`; artifacts `VideoShadows-<version>-macOS-arm64.*`.
+- **Identifiers:** Python package `videoshadows`; distribution `videoshadows`; entry points `videoshadows` (CLI), `videoshadows-engine` (bridge/worker host) and `videoshadows-desktop` (deprecated Qt UI); bundle id `com.shadowfetchstudio.videoshadows`; launch-agent label `com.shadowfetchstudio.videoshadows.queue`; artifacts `VideoShadows-<version>-macOS-arm64.*`.
 - **Data:** `~/Library/Application Support/VideoShadows/queue.sqlite3` (+ `speech-models/`, background logs). Override with `VIDEOSHADOWS_HOME` (legacy `VIDEOBOT_HOME` honoured).
 - **Legacy data (owner has a real one, do not touch):** `~/Library/Application Support/VideoBot/queue.sqlite3`, prefs domain `com.shadowfetchstudio.videobot` (only Cocoa open-panel keys as of 2026-12-15), caches in `~/Library/Caches/com.shadowfetchstudio.videobot` and `~/Library/HTTPStorages/...` (regenerable, not migrated). No VideoBot LaunchAgent installed on the owner's Mac as of 2026-12-15. No Keychain items.
-- **Repo:** local `projects/videoshadows`; remote still `ShadowfetchStudio/videobot` (the lead handles the GitHub rename). Docs and URLs already point at `ShadowfetchStudio/videoshadows`.
+- **Repo:** local `projects/videoshadows`; `origin` = `ShadowfetchStudio/videoshadows`, `videobot-old` = the old repo (the lead manages remotes; leave them alone). The lead installed 2.8.0 in /Applications and the Dock; agents must not touch either.
 - **License:** MIT (dependencies keep their own licenses; bundle carries THIRD-PARTY-NOTICES).
-- **Next stage:** native SwiftUI rebuild of the UI, must reach parity with the Qt UI (see IMPROVEMENT_BACKLOG.md).
+- **UI status:** the native app is what `scripts/install.sh` builds. The Qt UI is deprecated but kept until every row of `docs/PARITY.md` is verified.
