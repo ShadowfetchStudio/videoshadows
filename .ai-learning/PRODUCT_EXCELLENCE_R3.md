@@ -2,7 +2,7 @@
 
 **Hypothesis** — Media retrieval should preserve queue progress across interruptions.
 
-Baseline `af1b4df5` to 3.0.0 build 43. [Hardware, fixture, measurements and release gates](CRUCIBLE_2026-12-16_R3.md).
+Baseline `af1b4df5` to 3.0.0 build 44. [Hardware, fixture, measurements and release gates](CRUCIBLE_2026-12-16_R3.md).
 
 ## Five workflows
 

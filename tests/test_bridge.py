@@ -365,3 +365,29 @@ def test_clip_progress_reads_ffmpeg_progress_file(tmp_path):
     assert clip_progress(progress, 10) == 50
     progress.write_text("out_time_us=N/A\n")
     assert clip_progress(progress, 10) is None
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX byte-range locks")
+def test_second_store_preserves_sqlite_reader_lock(tmp_path):
+    """A separate process must not acquire exclusive access while a reader is active."""
+    path = tmp_path / "queue.sqlite3"
+    reader = Store(path)
+    probe = """
+import fcntl, sys
+with open(sys.argv[1], "r+b") as db:
+    try:
+        fcntl.lockf(db, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit(0)
+    sys.exit(1)
+"""
+    try:
+        reader.db.execute("BEGIN")
+        reader.rows()
+        command = [sys.executable, "-c", probe, str(path)]
+        assert subprocess.run(command).returncode == 0
+        watcher = Store(path)
+        watcher.close()
+        assert subprocess.run(command).returncode == 0
+    finally:
+        reader.close()

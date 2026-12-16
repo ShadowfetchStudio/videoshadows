@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-### VideoShadows for Mac · 3.0.0 build 43
+### VideoShadows for Mac · 3.0.0 build 44
 
-Build scripts now stage the complete Mac app before replacing the previous output in one filesystem operation. A mismatched bundle identifier stops replacement. Use a full Git clone for commit-count builds. Shallow checkouts now fail early. The launch probe now averages the middle pair for even samples and rejects invalid measurements. See the [Crucible review](.ai-learning/CRUCIBLE_2026-12-16_R3.md).
+Keep SQLite reader locks intact when the queue watcher or another store opens the same database. Build scripts now stage the complete Mac app before replacing the previous output in one filesystem operation. A mismatched bundle identifier stops replacement. Use a full Git clone for commit-count builds. Shallow checkouts now fail early. The launch probe now averages the middle pair for even samples and rejects invalid measurements. See the [Crucible review](.ai-learning/CRUCIBLE_2026-12-16_R3.md).
 
 ## 3.0.0 — A native Mac app
 

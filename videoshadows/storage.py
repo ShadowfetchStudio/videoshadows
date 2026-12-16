@@ -67,8 +67,15 @@ class Store:
         self.path = Path(path) if path else data_dir() / "queue.sqlite3"
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         # Restrict the database before SQLite creates WAL/SHM from its mode.
-        fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
-        os.close(fd)
+        # On POSIX, closing *any* descriptor for an existing database drops
+        # this process's SQLite locks, including locks held by other connections.
+        # Only open a raw descriptor when we create a brand-new file.
+        try:
+            fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            os.close(fd)
         if os.name != "nt":
             self.path.chmod(0o600)
             for suffix in ("-wal", "-shm"):

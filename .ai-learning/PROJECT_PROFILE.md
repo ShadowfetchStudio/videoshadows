@@ -1,6 +1,6 @@
 # Project profile — VideoShadows
 
-**VideoShadows 3.0.0 build 43 · source candidate · December 16, 2026.** [Round 3 evidence](CRUCIBLE_2026-12-16_R3.md). Public distribution remains blocked. No change to existing release downloads.
+**VideoShadows 3.0.0 build 44 · source candidate · December 16, 2026.** [Round 3 evidence](CRUCIBLE_2026-12-16_R3.md). Public distribution remains blocked. No change to existing release downloads.
 
 - **What:** native macOS media-download queue and local library (discover → select → queue → download → verify → clip/transcribe), plus a headless CLI on the same engine.
 - **Name history:** VideoShadows was previously called VideoBot (renamed in 2.8.0, 2026-12-15). Sixth app of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows, VoiceShadows, SnapShadows, WireShadows).
