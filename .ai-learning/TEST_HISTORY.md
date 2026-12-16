@@ -1,5 +1,9 @@
 # Test history
 
+**VideoShadows 3.0.0 build 43 · source candidate · December 16, 2026.** [Round 3 evidence](CRUCIBLE_2026-12-16_R3.md). Public distribution remains blocked. No change to existing release downloads.
+
+Run `swift scripts/promote.swift --test` to repeat publication checks. The 1,000-swap trial and rejection cases passed.
+
 | Date | Commit | Command | Result |
 |---|---|---|---|
 | 2026-12-15 | d690d28 (VideoBot 2.7.0, baseline) | `HOME=<tmp> PLAYWRIGHT_BROWSERS_PATH=0 QT_QPA_PLATFORM=offscreen pytest -q` | 85 passed, 1 skipped (Metal test, needs `whisper-cli` + model), 63.7 s |

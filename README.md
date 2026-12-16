@@ -1,5 +1,7 @@
 # VideoShadows
 
+**Source candidate · 3.0.0 build 43** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-16_R3.md). Existing downloads are unchanged.
+
 **Find videos, choose what to keep, and build a library you can trust.**
 
 VideoShadows is a native Mac app for saving media you are allowed to keep. Paste a link, pick what you want, and VideoShadows downloads it into a tidy library with the source, checksums and rights notes beside every file. Mark a range to export a clip, or transcribe speech on your Mac and search everything that was said.

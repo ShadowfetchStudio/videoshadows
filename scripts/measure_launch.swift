@@ -21,9 +21,11 @@ func sample(pid: pid_t) -> (cpu: Double, rssMB: Double) {
     ps.arguments = ["-A", "-o", "pid=,ppid=,%cpu=,rss="]
     let pipe = Pipe()
     ps.standardOutput = pipe
-    try? ps.run()
-    ps.waitUntilExit()
+    do { try ps.run() } catch { print("Cannot start ps: \(error)"); exit(1) }
+    // Drain before waiting so a full pipe cannot block ps on busy machines.
     let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    ps.waitUntilExit()
+    guard ps.terminationStatus == 0 else { exit(1) }
     var cpu = 0.0, rss = 0.0
     for line in text.split(separator: "\n") {
         let f = line.split(separator: " ", omittingEmptySubsequences: true)
@@ -33,10 +35,24 @@ func sample(pid: pid_t) -> (cpu: Double, rssMB: Double) {
     return (cpu, rss)
 }
 
+func median(_ values: [Double]) -> Double {
+    let sorted = values.sorted()
+    let middle = sorted.count / 2
+    return (sorted[(sorted.count - 1) / 2] + sorted[middle]) / 2
+}
+
 let args = CommandLine.arguments
+if args.dropFirst().first == "--test" {
+    precondition(median([1.395, 0.319]) == 0.857)
+    precondition(median([3, 1, 2]) == 2)
+    precondition(median([7]) == 7)
+    print("Launch statistics passed")
+    exit(0)
+}
 guard args.count >= 2 else { print("usage: measure_launch.swift <executable> [runs] [settle]"); exit(2) }
-let runs = args.count > 2 ? Int(args[2]) ?? 3 : 3
-let settle = args.count > 3 ? Double(args[3]) ?? 5 : 5
+guard let runs = Int(args.count > 2 ? args[2] : "3"), runs > 0,
+      let settle = Double(args.count > 3 ? args[3] : "5"), settle.isFinite, settle >= 0
+else { print("Expected positive runs and nonnegative settle seconds"); exit(2) }
 var launches: [Double] = [], cpus: [Double] = [], rsses: [Double] = []
 for run in 1...runs {
     let proc = Process()
@@ -46,9 +62,14 @@ for run in 1...runs {
     let start = Date()
     try proc.run()
     var launch = -1.0
-    while Date().timeIntervalSince(start) < 30 {
+    while proc.isRunning && Date().timeIntervalSince(start) < 30 {
         if windowCount(pid: proc.processIdentifier) > 0 { launch = Date().timeIntervalSince(start); break }
         usleep(5_000)
+    }
+    guard launch >= 0, proc.isRunning else {
+        if proc.isRunning { proc.terminate() }
+        print("No live application window within 30 seconds")
+        exit(1)
     }
     Thread.sleep(forTimeInterval: settle)
     // Average CPU over a further 3 s window: ps %cpu is a decaying average, so take three samples.
@@ -60,5 +81,4 @@ for run in 1...runs {
     print(String(format: "{\"run\":%d,\"first_window_s\":%.3f,\"idle_cpu_percent\":%.1f,\"rss_mb\":%.0f}", run, launch, c, r))
     Thread.sleep(forTimeInterval: 1)
 }
-func median(_ v: [Double]) -> Double { let s = v.sorted(); return s[s.count / 2] }
 print(String(format: "{\"median_first_window_s\":%.3f,\"median_idle_cpu_percent\":%.1f,\"median_rss_mb\":%.0f}", median(launches), median(cpus), median(rsses)))

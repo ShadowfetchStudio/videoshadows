@@ -1,5 +1,9 @@
 # Session handoff
 
+**VideoShadows 3.0.0 build 43 · source candidate · December 16, 2026.** [Round 3 evidence](CRUCIBLE_2026-12-16_R3.md). Public distribution remains blocked. No change to existing release downloads.
+
+Build scripts now stage the complete Mac app before replacing the previous output in one filesystem operation. A mismatched bundle identifier stops replacement. Use a full Git clone for commit-count builds. Shallow checkouts now fail early. The launch probe now averages the middle pair for even samples and rejects invalid measurements.
+
 ## 2026-12-15 — Stage B: native SwiftUI flagship (3.0.0)
 
 Done (local commits only; nothing pushed, tagged, released, installed in /Applications or added to the Dock):

@@ -28,6 +28,10 @@ mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 BUILD="${BUILD:-$OUT/build}"; mkdir -p "$BUILD"; BUILD="$(cd "$BUILD" && pwd)"
 case "$OUT/" in "$ROOT/"*) echo "Refusing to build inside the repository: $OUT" >&2; exit 2 ;; esac
 
+if [[ "$(git -C "$ROOT" rev-parse --is-shallow-repository)" == true ]]; then
+    echo "Build numbers require full history. Run git fetch --unshallow first." >&2
+    exit 1
+fi
 PY="$ROOT/.venv/bin/python"
 VERSION="$("$PY" -c 'import sys; sys.path.insert(0, "'"$ROOT"'"); from videoshadows import __version__; print(__version__)')"
 BUILD_NUMBER="$(git -C "$ROOT" rev-list --count HEAD)"
@@ -71,7 +75,11 @@ BIN="$(swift build -c release --arch arm64 --package-path "$ROOT/macos" --scratc
 # 3. Assemble
 echo "• Assembling bundle"
 APP="$OUT/VideoShadows.app"
-rm -rf "$APP"
+destination="$APP"
+mkdir -p "$OUT"
+stage="$(mktemp -d "$OUT/.build-app.XXXXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+APP="$stage/VideoShadows.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/VideoShadows"
 cp "$BUILD/VideoShadows.icns" "$APP/Contents/Resources/VideoShadows.icns"
@@ -88,4 +96,5 @@ JSON
 if [[ $SIGN -eq 1 ]]; then
   "$ROOT/scripts/sign_macos.sh" "$APP"
 fi
-echo "$APP"
+swift "$ROOT/scripts/promote.swift" "$APP" "$destination"
+echo "$destination"
