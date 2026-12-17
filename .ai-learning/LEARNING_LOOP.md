@@ -1,5 +1,7 @@
 # VideoShadows continuous review
 
+**[Round 13 opening pass](CRUCIBLE_2026-12-17_R13.md)** · Move an item, reopen Library, relink it, verify the checksum and locate the original source without copying a private URL.
+
 **Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). Measure claim latency with large damaged rows and consider filtering them in SQL. Time the five core jobs for new and returning users. Measure peak memory of paged queue loads at 10,000 rows.
 
 **Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). Measure recovery and claim latency with a long prefix of damaged jobs. Confirm no invalid job is marked running, edited or deleted by recovery.

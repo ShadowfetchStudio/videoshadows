@@ -1,6 +1,6 @@
 # VideoShadows
 
-**Source candidate · 3.0.0 build 54** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-17_R12.md). Existing downloads are unchanged.
+**3.0.0 build 54** · [Round 13 comparison and tests](.ai-learning/CRUCIBLE_2026-12-17_R13.md). Certification remains blocked. Existing downloads are unchanged.
 
 **Find videos, choose what to keep, and build a library you can trust.**
 
