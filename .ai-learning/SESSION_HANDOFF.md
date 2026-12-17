@@ -1,5 +1,7 @@
 # Session handoff
 
+**Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). The native app now refreshes large queues in bounded pages and applies the result only after all jobs arrive. The bridge still retains one snapshot proportional to the queue size. A single job above the page limit fails the refresh. Retry after a crash between file publication and library commit still needs a separate test.
+
 **Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). Eleven bridge trials covered local queue operations, cancellation, clipping, transcripts and worker cleanup.
 
 [Continuous review](LEARNING_LOOP.md) · Run `python3 -B .ai-learning/loop.py` for the current priorities, evidence and next experiments.

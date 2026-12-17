@@ -1,6 +1,6 @@
 # VideoShadows
 
-**Source candidate · 3.0.0 build 47** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-16_R5.md). Existing downloads are unchanged.
+**Source candidate · 3.0.0 build 48** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-17_R6.md). Existing downloads are unchanged.
 
 **Find videos, choose what to keep, and build a library you can trust.**
 
@@ -149,4 +149,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Test fixtures must be local or generate
 
 ## Continuous quality review
 
-[Testing history and next experiments](.ai-learning/LEARNING_LOOP.md) · [Round 5 findings](.ai-learning/CRUCIBLE_2026-12-16_R5.md). Run `python3 -B .ai-learning/loop.py` to review open risks before contributing.
+[Testing history and next experiments](.ai-learning/LEARNING_LOOP.md) · [Round 6 findings](.ai-learning/CRUCIBLE_2026-12-17_R6.md). Run `python3 -B .ai-learning/loop.py` to review open risks before contributing.

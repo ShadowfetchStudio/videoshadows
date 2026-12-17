@@ -25,6 +25,7 @@ import sys
 import threading
 import time
 import uuid
+from collections import deque
 from dataclasses import fields
 from pathlib import Path
 
@@ -258,6 +259,7 @@ class Bridge:
         self.candidates = {}
         self.stopping = threading.Event()
         self.watcher = None
+        self.job_snapshot = None
 
     # -- output
     def send(self, message):
@@ -453,7 +455,39 @@ def m_diagnostics(b, p):
 def m_jobs_list(b, p):
     store = b.require_store()
     include_removed = _get(p, "include_removed", bool, required=False, default=False)
-    return {"jobs": [job_view(j) for j in store.rows(include_removed=include_removed)]}
+    if not _get(p, "paged", bool, required=False, default=False):
+        return {"jobs": [job_view(j) for j in store.rows(include_removed=include_removed)]}
+
+    # Freeze one ordered view per bridge. Offsets into live rows would skip
+    # or duplicate jobs when the worker changes status between requests.
+    cursor = _get(p, "cursor", str, required=False, default=None, max_len=64)
+    if cursor is None:
+        b.job_snapshot = None
+        remaining = deque(store.rows(include_removed=include_removed))
+    else:
+        if not b.job_snapshot or b.job_snapshot[:2] != (cursor, include_removed):
+            raise _invalid("Expired queue cursor. Refresh the queue.")
+        remaining = b.job_snapshot[2]
+        b.job_snapshot = None
+
+    jobs = []
+    used = 0
+    while remaining and len(jobs) < 256:
+        job = job_view(remaining[0])
+        size = len(json.dumps(job, ensure_ascii=True, separators=(",", ":"))) + 1
+        if used + size > MAX_LINE:
+            if not jobs:
+                raise _invalid("Job exceeds the queue page limit.")
+            break
+        jobs.append(job)
+        remaining.popleft()
+        used += size
+    result = {"jobs": jobs}
+    if remaining:
+        token = uuid.uuid4().hex
+        b.job_snapshot = (token, include_removed, remaining)
+        result["next"] = token
+    return result
 
 
 def m_jobs_add(b, p):

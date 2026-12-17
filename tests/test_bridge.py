@@ -260,10 +260,11 @@ def test_no_orphan_workers_when_the_bridge_is_killed(tmp_path, slow_server):
     proc = _spawn_bridge(tmp_path)
     _read_until(proc, lambda m: m.get("event") == "engine.started")
     store = Store(tmp_path / "queue.sqlite3")
-    store.add(
+    job_id, created = store.add(
         Candidate(slow_server + "/slow.mp4", direct=True),
         Options(destination=str(tmp_path / "m"), min_free_bytes=0, retries=0),
     )
+    assert created
     store.close()
     for rid, method in (("h", "hello"), ("run", "queue.run")):
         proc.stdin.write(json.dumps({"v": 1, "id": rid, "method": method, "params": {}}) + "\n")
@@ -276,6 +277,25 @@ def test_no_orphan_workers_when_the_bridge_is_killed(tmp_path, slow_server):
     proc.wait(timeout=10)
     gone, alive = psutil.wait_procs(workers, timeout=20)
     assert not alive, f"orphaned workers: {[p.pid for p in alive]}"
+
+    # Reopen after both the bridge and child have gone. An interrupted job
+    # must survive exactly once, even across repeated recovery and retry.
+    for attempt in range(2):
+        reopened = Store(tmp_path / "queue.sqlite3")
+        try:
+            reopened.recover()
+            assert reopened.recover() == 0
+            (job,) = reopened.rows()
+            assert job["id"] == job_id
+            assert job["status"] == ("cancelled" if attempt == 0 else "queued")
+            assert not job["output"]
+            reopened.retry([job_id])
+            reopened.retry([job_id])
+            (queued,) = reopened.rows()
+            assert queued["id"] == job_id and queued["status"] == "queued"
+            assert reopened.db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        finally:
+            reopened.close()
 
 
 def test_sigterm_cancels_tasks_and_exits(tmp_path, slow_server):
@@ -391,3 +411,67 @@ with open(sys.argv[1], "r+b") as db:
         assert subprocess.run(command).returncode == 0
     finally:
         reader.close()
+
+
+def test_jobs_snapshot_stays_below_native_line_limit(client, tmp_path):
+    # The native receiver bounds a partially read line at 8 MiB.
+    count = 10000 if os.getenv("VIDEOSHADOWS_QUEUE_STRESS") == "1" else 600
+    store = client.bridge.require_store()
+    options = json.dumps(Options(destination=str(tmp_path / "media")).public_dict())
+    candidate = json.dumps(Candidate("https://example.org/video", title="例" * 100).to_dict())
+    with store.db:
+        store.db.executemany(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES (?,?,?,?,'queued',?,?)",
+            [(str(i), str(i), candidate, options, i, i) for i in range(count)],
+        )
+    ids = []
+    cursor = None
+    sizes = []
+    start = time.monotonic()
+    while True:
+        page = bridge_module.m_jobs_list(client.bridge, {"paged": True, "cursor": cursor})
+        sizes.append(len(json.dumps(page, ensure_ascii=True, separators=(",", ":"))))
+        assert sizes[-1] < 8 * 1024 * 1024
+        assert 0 < len(page["jobs"]) <= 256
+        ids.extend(job["id"] for job in page["jobs"])
+        if cursor is None:
+            # A concurrent edit must not shift records across page boundaries.
+            store.remove(["400"])
+        cursor = page.get("next")
+        if not cursor:
+            break
+    print("Queue snapshot", count, "pages", len(sizes), "max bytes", max(sizes), "seconds", time.monotonic() - start)
+    assert ids == [str(i) for i in range(count)]
+    assert len(bridge_module.m_jobs_list(client.bridge, {})["jobs"]) == count - 1
+
+
+def test_new_snapshot_invalidates_previous_cursor(client, tmp_path):
+    store = client.bridge.require_store()
+    with store.db:
+        store.db.executemany(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES (?,?,'{}','{}','queued',?,?)",
+            [(str(i), str(i), i, i) for i in range(300)],
+        )
+    cursor = client.ok("jobs.list", paged=True)["next"]
+    second = client.ok("jobs.list", paged=True)["next"]
+    assert client.call("jobs.list", paged=True, cursor=cursor)["error"]["code"] == "invalid"
+    assert len(client.ok("jobs.list", paged=True, cursor=second)["jobs"]) == 44
+    assert client.call("jobs.list", paged=True, cursor=second)["error"]["code"] == "invalid"
+
+
+def test_jobs_snapshot_limits_bytes_even_with_few_rows(client, monkeypatch):
+    store = client.bridge.require_store()
+    with store.db:
+        store.db.executemany(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES (?,?,'{}','{}','queued',?,?)",
+            [(str(i), str(i), i, i) for i in range(3)],
+        )
+    # Keep the request smaller than the limit while forcing one job per page.
+    sample = client.ok("jobs.list")["jobs"][0]
+    monkeypatch.setattr(bridge_module, "MAX_LINE", len(json.dumps(sample)) + 8)
+    page = client.ok("jobs.list", paged=True)
+    assert len(page["jobs"]) == 1
+    assert client.call("jobs.list", paged=True, cursor=page["next"], include_removed=True)["error"]["code"] == "invalid"
+    monkeypatch.setattr(bridge_module, "MAX_LINE", 200)
+    assert client.call("jobs.list", paged=True, cursor=page["next"])["error"]["code"] == "invalid"
+    assert client.bridge.job_snapshot is None

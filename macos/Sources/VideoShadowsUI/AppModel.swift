@@ -158,6 +158,8 @@ public final class AppModel {
     private var listenTask: Task<Void, Never>?
     private var schedulerTask: Task<Void, Never>?
     private var wakeObserver: (any NSObjectProtocol)?
+    private var refreshingJobs = false
+    private var refreshAgain = false
     private var refreshPending = false
     private var taskWaiters: [String: CheckedContinuation<String, Never>] = [:]
     private var taskResults: [String: JSONValue] = [:]
@@ -398,10 +400,23 @@ public final class AppModel {
     }
 
     public func refreshJobs() async {
-        guard let all: [Job] = await call("jobs.list", ["include_removed": true], key: "jobs", quiet: true) else { return }
+        guard let engine else { return }
+        if refreshingJobs {
+            refreshAgain = true
+            return
+        }
+        refreshingJobs = true
+        defer {
+            refreshingJobs = false
+            if refreshAgain {
+                refreshAgain = false
+                scheduleRefresh()
+            }
+        }
+        guard let all = try? await engine.jobSnapshot(), !Task.isCancelled else { return }
         jobs = all.filter { !$0.removed }.sorted { ($0.status.sortOrder, -$0.priority, $0.created) < ($1.status.sortOrder, -$1.priority, $1.created) }
         removedJobs = all.filter(\.removed)
-        selectedJobs = selectedJobs.filter { id in all.contains { $0.id == id } }
+        selectedJobs.formIntersection(Set(all.map(\.id)))
     }
 
     public func refreshTools() async {

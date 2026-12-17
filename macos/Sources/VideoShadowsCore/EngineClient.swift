@@ -288,6 +288,27 @@ public actor EngineClient {
 
     // MARK: Requests
 
+    /// Publish only a complete queue, even when the bridge needs several messages.
+    public func jobSnapshot() async throws -> [Job] {
+        struct Page: Decodable, Sendable {
+            let jobs: [Job]
+            let next: String?
+        }
+        var jobs: [Job] = []
+        var seen = Set<String>()
+        var params: JSONValue = ["include_removed": true, "paged": true]
+        while true {
+            try Task.checkCancellation()
+            let page = try await request("jobs.list", params, as: Page.self)
+            jobs.append(contentsOf: page.jobs)
+            guard let cursor = page.next else { return jobs }
+            guard !page.jobs.isEmpty, !cursor.isEmpty, seen.insert(cursor).inserted else {
+                throw EngineError.malformed
+            }
+            params = ["include_removed": true, "paged": true, "cursor": .string(cursor)]
+        }
+    }
+
     /// Send a request and wait for its result. Starts the engine if needed.
     public func request(_ method: String, _ params: JSONValue = [:], timeout: Double? = nil) async throws -> JSONValue {
         if !state.isRunning {

@@ -190,6 +190,44 @@ struct EngineClientTests {
 
 @Suite("Real engine bridge", .serialized)
 struct RealBridgeTests {
+    @Test func readsCompleteQueueAcrossPages() async throws {
+        let home = Repo.tempDir()
+        let db = home.appendingPathComponent("queue.sqlite3")
+        let count = ProcessInfo.processInfo.environment["VIDEOSHADOWS_QUEUE_STRESS"] == "1" ? 10000 : 600
+        let seed = Process()
+        seed.executableURL = Repo.python
+        seed.environment = Repo.environment(home: home)
+        seed.arguments = ["-c", """
+            import json, sys
+            from pathlib import Path
+            from videoshadows.models import Candidate, Options
+            from videoshadows.storage import Store
+            store = Store(Path(sys.argv[1]))
+            candidate = json.dumps(Candidate("https://example.org/video", title="例" * 100).to_dict())
+            options = json.dumps(Options(destination=sys.argv[3]).public_dict())
+            with store.db:
+                store.db.executemany(
+                    "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES (?,?,?,?,'queued',?,?)",
+                    [(str(i), str(i), candidate, options, i, i) for i in range(int(sys.argv[2]))],
+                )
+            store.close()
+            """, db.path, String(count), home.path]
+        try seed.run()
+        seed.waitUntilExit()
+        try #require(seed.terminationStatus == 0)
+        let client = EngineClient(configuration: EngineConfiguration(
+            executable: Repo.python, arguments: ["-m", "videoshadows.bridge", "--db", db.path],
+            environment: Repo.environment(home: home)))
+        do {
+            let jobs = try await client.jobSnapshot()
+            #expect(jobs.map(\.id) == (0..<count).map(String.init))
+        } catch {
+            await client.stop()
+            throw error
+        }
+        await client.stop()
+    }
+
     @Test func talksToThePythonBridge() async throws {
         try #require(FileManager.default.isExecutableFile(atPath: Repo.python.path), "repo .venv is required")
         let home = Repo.tempDir()

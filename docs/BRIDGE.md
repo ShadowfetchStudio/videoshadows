@@ -33,7 +33,7 @@ The native app talks to the Python engine through `videoshadows-engine --bridge`
 | `ping`, `shutdown` | — | — |
 | `tools.status` | — | `tools` (ffmpeg, ffprobe, deno, node paths), `ready`, `js_runtime`, `tool_path` |
 | `diagnostics.run` | — | task (emits `diagnostics`) |
-| `jobs.list` | `include_removed?` | `jobs[]` (id, status, title, url (redacted), creator, duration, options, project, tags, attempts, error, output, priority, not_before, created, updated, removed, revision) |
+| `jobs.list` | `include_removed?`, `paged?`, `cursor?` | With paging, pass the single-use `next` token as `cursor` with unchanged flags until absent. A fresh paged request supersedes the previous snapshot. Each page holds up to 256 jobs and 4 MiB of job data. Legacy calls return all `jobs[]` (id, status, title, url (redacted), creator, duration, options, project, tags, attempts, error, output, priority, not_before, created, updated, removed, revision) |
 | `jobs.add` | `refs[]`, `options` | `ids`, `added`, `existing` |
 | `jobs.retry` / `jobs.remove` / `jobs.restore` | `ids[]` | `count` |
 | `jobs.organize` | `ids[]`, `priority?` (−100…100), `not_before?` (epoch s) | `count` |

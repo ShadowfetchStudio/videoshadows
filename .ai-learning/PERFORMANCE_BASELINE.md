@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). With VIDEOSHADOWS_QUEUE_STRESS=1 the Python test collected 10,000 ordered IDs in 40 pages, at most 398,388 bytes per result, in 0.424 seconds in one local run. The Swift client separately read the same number of ordered IDs through the real bridge. The app combines overlapping refresh requests and intersects selected IDs with a set to avoid repeated linear scans.
+
 **Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). See the minute samples, app process scans and action timings under Acceleration and Refinement.
 
 Measured on the owner's Mac mini (Apple silicon, macOS 27.2), 2026-12-15, v2.8.0:
