@@ -135,8 +135,12 @@ def _urls(params):
 
 
 # ------------------------------------------------------------------------------------- public views
-def job_view(job):
+def job_view(job, *, queue=False):
     candidate, options = job["candidate"], job["options"]
+    if queue:
+        # Extra legacy metadata can exceed the transport limit on its own.
+        # Keep all editable settings and leave the authoritative row intact.
+        options = {k: v for k, v in options.items() if k in OPTION_FIELDS}
     return public_data(
         {
             "id": job["id"],
@@ -456,7 +460,7 @@ def m_jobs_list(b, p):
     store = b.require_store()
     include_removed = _get(p, "include_removed", bool, required=False, default=False)
     if not _get(p, "paged", bool, required=False, default=False):
-        return {"jobs": [job_view(j) for j in store.rows(include_removed=include_removed)]}
+        return {"jobs": [job_view(j, queue=True) for j in store.rows(include_removed=include_removed)]}
 
     # Freeze one ordered view per bridge. Offsets into live rows would skip
     # or duplicate jobs when the worker changes status between requests.
@@ -473,7 +477,7 @@ def m_jobs_list(b, p):
     jobs = []
     used = 0
     while remaining and len(jobs) < 256:
-        job = job_view(remaining[0])
+        job = job_view(remaining[0], queue=True)
         size = len(json.dumps(job, ensure_ascii=True, separators=(",", ":"))) + 1
         if used + size > MAX_LINE:
             if not jobs:

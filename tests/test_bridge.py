@@ -475,3 +475,16 @@ def test_jobs_snapshot_limits_bytes_even_with_few_rows(client, monkeypatch):
     monkeypatch.setattr(bridge_module, "MAX_LINE", 200)
     assert client.call("jobs.list", paged=True, cursor=page["next"])["error"]["code"] == "invalid"
     assert client.bridge.job_snapshot is None
+
+
+def test_oversized_legacy_options_do_not_hide_queue_or_change_storage(client):
+    store = client.bridge.require_store()
+    options = json.dumps({"project": "Keep", "legacy": ["🎬" * 3600] * 100})
+    with store.db:
+        store.db.execute(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES ('a','a','{}',?,'queued',1,1)",
+            (options,),
+        )
+    job = client.ok("jobs.list", paged=True)["jobs"][0]
+    assert job["options"] == {"project": "Keep"}
+    assert next(iter(store.rows()))["options"] == json.loads(options)

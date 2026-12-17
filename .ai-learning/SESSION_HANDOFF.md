@@ -1,5 +1,7 @@
 # Session handoff
 
+**Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Queue refresh now sends only recognized download settings. A large obsolete option can no longer hide all jobs. Oversized supported fields can still exceed a page. File rename interruption, memory under mutation and spoken Retry feedback remain open.
+
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Build 49 keeps the last complete queue visible after a failed refresh and offers an accessible Retry action. Very large individual records still need a bounded preview. Crash recovery at the file rename boundary and spoken feedback on Retry are pending.
 
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). The native app now refreshes large queues in bounded pages and applies the result only after all jobs arrive. The bridge still retains one snapshot proportional to the queue size. A single job above the page limit fails the refresh. Retry after a crash between file publication and library commit still needs a separate test.

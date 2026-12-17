@@ -1,5 +1,7 @@
 # Test history
 
+**Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Ruff and formatting passed. Python reported 122 passed and one skipped. Swift passed 9 UI tests and 16 core tests.
+
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Ruff and formatting passed. Python passed 121 tests with one skip. Swift passed 9 interface tests and 16 core tests, including all three injected bridge failures.
 
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). Ruff and formatting passed. Python passed 121 tests with one skip. The native suites passed 9 and 15 tests. The focused worker termination case passed six times before the full run.

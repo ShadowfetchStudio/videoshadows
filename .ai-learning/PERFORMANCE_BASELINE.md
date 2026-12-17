@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Both native and Python stress tests ran with VIDEOSHADOWS_QUEUE_STRESS=1. The 10,000-job fixture and the oversized single-row regression passed. The database snapshot still loads all rows into memory.
+
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). With VIDEOSHADOWS_QUEUE_STRESS=1, the Python and native tests reconstructed a 10,000-row queue with Unicode titles. The Swift client now uses a set of IDs during decoding. Peak and settled memory under sustained mutation remain unmeasured.
 
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). With VIDEOSHADOWS_QUEUE_STRESS=1 the Python test collected 10,000 ordered IDs in 40 pages, at most 398,388 bytes per result, in 0.424 seconds in one local run. The Swift client separately read the same number of ordered IDs through the real bridge. The app combines overlapping refresh requests and intersects selected IDs with a set to avoid repeated linear scans.

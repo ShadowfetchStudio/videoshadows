@@ -1,5 +1,7 @@
 # Improvement backlog
 
+**Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Interrupt a refresh while a job completes and retry from the keyboard. Check focus, selection, row uniqueness and stored settings.
+
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Interrupt a real refresh after the first page and trigger Retry from the keyboard. Require one consistent list, preserved selection and removal of the warning after recovery.
 
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). Measure peak and settled memory across repeated refreshes while the worker changes priorities. Require ordered unique IDs per snapshot, cancellation without partial display and stable memory after idle.
