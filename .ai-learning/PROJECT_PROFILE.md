@@ -1,5 +1,7 @@
 # Project profile — VideoShadows
 
+**[Round 13 · 3.0.0 build 56](CRUCIBLE_2026-12-17_R13.md)** · Relinking a moved download now skips unrelated manifests with malformed job IDs. Valid downloads can still be matched and verified.
+
 **Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). The queue now appears before the app checks a large interrupted download. That download stays Downloading until its files verify, then turns Completed.
 
 **Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). A damaged queue record appears as an unreadable job. Other downloads remain visible and can start.

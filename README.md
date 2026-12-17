@@ -1,6 +1,6 @@
 # VideoShadows
 
-**3.0.0 build 54** · [Round 13 comparison and tests](.ai-learning/CRUCIBLE_2026-12-17_R13.md). Certification remains blocked. Existing downloads are unchanged.
+**3.0.0 build 56** · [Round 13 comparison and tests](.ai-learning/CRUCIBLE_2026-12-17_R13.md). Certification remains blocked. Existing downloads are unchanged.
 
 **Find videos, choose what to keep, and build a library you can trust.**
 
@@ -16,7 +16,7 @@ It is part of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows,
 
 - **Discover** — paste video, playlist, channel or web-page addresses (or drop links on the window). VideoShadows lists what it finds with title, length, formats and creator, so you choose before anything downloads.
 - **Queue** — every item shows its state with a symbol and words, a progress bar with speed and time left, tries, priority and schedule. Retry, reorder, schedule a start time, change download settings, or remove (with Undo). Downloads that are interrupted resume where they stopped. After a crash the queue appears at once; a download that had already finished is checked in the background and then shown as completed.
-- **Library** — each download is a folder with the media, `manifest.json` (source, retrieval time, rights notes) and SHA-256 checksums. Verify checksums any time, show items in Finder, export a CSV/JSON list or a portable collection, and relink items you moved.
+- **Library** — each download is a folder with the media, `manifest.json` (source, retrieval time, rights notes) and SHA-256 checksums. Verify checksums any time, show items in Finder, export a CSV/JSON list or a portable collection, and relink items you moved. Relinking a moved download now skips unrelated manifests with malformed job IDs. Valid downloads can still be matched and verified.
 - **Clips** — open any item in the player, press I and O to mark a range, and ⌘E exports it as a new clip with its own checksum and a link back to the original. Save named excerpts and export them together.
 - **Transcripts** — transcribe on your Mac (faster-whisper on the CPU, or whisper.cpp on Apple Metal). Nothing is uploaded. Click a line to jump there, correct mistakes (the original is kept), and search every transcript from the sidebar.
 - **Projects and tags** — organise downloads and browse them from the sidebar.

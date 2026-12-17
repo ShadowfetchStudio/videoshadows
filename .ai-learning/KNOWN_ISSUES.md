@@ -1,5 +1,7 @@
 # Known issues
 
+**[Round 13 · 3.0.0 build 56](CRUCIBLE_2026-12-17_R13.md)** · A damaged manifest cannot identify its own missing download. Keep the original media and metadata together.
+
 **Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). An interrupted job reads Downloading while its bundle is checked. A queue started during that check hashes the bundle again. Claims still scan every damaged row ahead of a healthy one. A damaged row needs removal or restoration.
 
 **Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). A damaged row needs removal or restoration. Many unreadable entries can slow assignment. Crash recovery hashing still runs during startup.

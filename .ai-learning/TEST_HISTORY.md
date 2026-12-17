@@ -1,5 +1,7 @@
 # Test history
 
+**[Round 13 · 3.0.0 build 56](CRUCIBLE_2026-12-17_R13.md)** · On efa7948 a list or object in job_id raised TypeError in two regression cases. Deeply nested JSON was already handled. All six focused cases passed after the fix. The full suite passed 134 tests with one skip. Ruff lint and formatting passed.
+
 **[Round 13 opening pass](CRUCIBLE_2026-12-17_R13.md)** · The full Python suite passed 131 tests with one skip. Ruff lint and formatting passed. This covers the backend and library recovery. No Finder interaction or external download was timed.
 
 **Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). Ruff checks passed. Python passed 131 tests with one skip. Swift passed 9 and 16 tests. Two launch-recovery regressions failed before the change. The damaged-prefix test passed before and after.

@@ -342,3 +342,22 @@ def test_import_rejects_wrong_transcript_and_rolls_back_invalid_segments(saved, 
         assert import_bundles(other, job["output"], Cancellation(), lambda *a, **k: None)[0]["ok"]
     finally:
         other.close()
+
+
+@pytest.mark.parametrize("damaged", ['{"job_id":[]}', '{"job_id":{}}', "[" * 5000 + "]" * 5000])
+def test_relink_ignores_unrelated_damaged_record_and_keeps_source(saved, tmp_path, damaged):
+    store, job = saved
+    parent = tmp_path / "new-drive"
+    other = parent / "unrelated"
+    other.mkdir(parents=True)
+    (other / "manifest.json").write_text(damaged, encoding="utf-8")
+    moved = parent / "renamed"
+    shutil.move(job["output"], moved)
+    original = (moved / "manifest.json").read_bytes()
+
+    result = relink(store, [job["id"]], parent, Cancellation(), lambda *a, **k: None)
+    assert result[0]["ok"]
+    assert store.rows()[0]["output"] == str(moved)
+    assert verify(store.rows()[0], Cancellation())["ok"]
+    assert (moved / "manifest.json").read_bytes() == original
+    assert (other / "manifest.json").read_text(encoding="utf-8") == damaged

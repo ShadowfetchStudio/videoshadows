@@ -46,13 +46,14 @@ def relink(store, ids, root, cancel, emit):
     matches = {key: [] for key in jobs}
     for folder in walk_manifests(root, cancel, strict_depth=True):
         manifest_path = folder / "manifest.json"
-        if manifest_path.is_symlink() or manifest_path.stat().st_size > 10 * 1024**2:
-            continue
+        # A parent folder may include unrelated or incomplete exports. Validate
+        # the ID before dictionary lookup and keep file checks inside the read guard.
         try:
-            job_id = json.loads(manifest_path.read_text(encoding="utf-8")).get("job_id")
-            if job_id in jobs:
+            manifest = read_safe_json(manifest_path, 10 * 1024**2)
+            job_id = manifest.get("job_id") if isinstance(manifest, dict) else None
+            if isinstance(job_id, str) and job_id in jobs:
                 matches[job_id].append(str(folder.resolve()))
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, RecursionError):
             continue
     results = []
     for job_id, job in jobs.items():

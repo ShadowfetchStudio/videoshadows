@@ -1,5 +1,7 @@
 # VideoShadows continuous review
 
+**[Round 13 · 3.0.0 build 56](CRUCIBLE_2026-12-17_R13.md)** · Move a collection containing both valid and damaged records, reopen Library and time the Finder and keyboard recovery paths on external storage.
+
 **[Round 13 opening pass](CRUCIBLE_2026-12-17_R13.md)** · Move an item, reopen Library, relink it, verify the checksum and locate the original source without copying a private URL.
 
 **Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). Measure claim latency with large damaged rows and consider filtering them in SQL. Time the five core jobs for new and returning users. Measure peak memory of paged queue loads at 10,000 rows.

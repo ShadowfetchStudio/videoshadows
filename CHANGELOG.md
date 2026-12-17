@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Relinking a moved download now skips unrelated manifests with malformed job IDs. Valid downloads can still be matched and verified. [Round 13 evidence](.ai-learning/CRUCIBLE_2026-12-17_R13.md).
+
 The queue now appears before the app checks a large interrupted download. That download stays Downloading until its files verify, then turns Completed. [Round 12 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R12.md).
 
 A damaged queue record appears as an unreadable job. Other downloads remain visible and can start. [Round 11 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R11.md).

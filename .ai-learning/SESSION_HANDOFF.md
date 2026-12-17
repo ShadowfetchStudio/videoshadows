@@ -1,5 +1,7 @@
 # Session handoff
 
+**[Round 13 · 3.0.0 build 56](CRUCIBLE_2026-12-17_R13.md)** · Relinking a moved download now skips unrelated manifests with malformed job IDs. Valid downloads can still be matched and verified. Move a collection containing both valid and damaged records, reopen Library and time the Finder and keyboard recovery paths on external storage.
+
 **[Round 13 opening pass](CRUCIBLE_2026-12-17_R13.md)** · The full Python suite passed 131 tests with one skip. Ruff lint and formatting passed. This covers the backend and library recovery. No Finder interaction or external download was timed.
 
 **Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). The queue now appears before the app checks a large interrupted download. That download stays Downloading until its files verify, then turns Completed. An interrupted job reads Downloading while its bundle is checked. A queue started during that check hashes the bundle again. Claims still scan every damaged row ahead of a healthy one. A damaged row needs removal or restoration.
