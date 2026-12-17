@@ -1,5 +1,7 @@
 # Test history
 
+**Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). Eleven bridge trials covered local queue operations, cancellation, clipping, transcripts and worker cleanup.
+
 Native packaging now checks the main executable before replacing a working copy. See [round 4](CRUCIBLE_2026-12-16_R4.md) for the staging checks and open risks.
 
 **VideoShadows 3.0.0 build 45 · source candidate · December 16, 2026.** [Round 4 evidence](CRUCIBLE_2026-12-16_R4.md). Public distribution remains blocked. No change to existing release downloads. Keep SQLite reader locks intact when the queue watcher or another store opens the same database. The two-process reader lock regression failed first and passed after the fix.

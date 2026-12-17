@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Eleven bridge trials covered local queue operations, cancellation, clipping, transcripts and worker cleanup. [Round 5 results and open checks](.ai-learning/CRUCIBLE_2026-12-16_R5.md).
+
 Added a [continuous review](.ai-learning/LEARNING_LOOP.md) with measured baselines, five prioritized experiments and automated checks for missing evidence and stale updates.
 
 Native packaging now checks the main executable before replacing a working copy. Incomplete staged apps are rejected before replacement. [Verification](.ai-learning/CRUCIBLE_2026-12-16_R4.md).

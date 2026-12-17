@@ -1,5 +1,7 @@
 # Known issues
 
+**Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). Close and reopen during library recovery and real provider behavior need separate checks.
+
 - Historical docs (`CHANGELOG` entries ≤ 2.7.0, `docs/RELEASE-AUDIT*`, `docs/AUDIT-RESOLUTION-2.3.md`, `docs/releases/`, `docs/EVERYDAY-UPGRADE-PLAN.md`, `docs/IMPLEMENTATION-PLAN.md`, `docs/CAPABILITIES-AND-WORKFLOWS.md`) intentionally keep the VideoBot name and old GitHub links.
 - Release builds from CI are ad-hoc signed and not notarized. Local builds can be signed with an Apple Development certificate, which Gatekeeper on other Macs does not trust either.
 - `package_smoke.py` needs network access (tiny Whisper model download) and the `say` command.

@@ -1,5 +1,7 @@
 # Improvement backlog
 
+**Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). [Five follow-up experiments](LEARNING_LOOP.md) include a decision check for each pass. Close and reopen during library recovery and real provider behavior need separate checks.
+
 [Continuous review](LEARNING_LOOP.md) · Run `python3 -B .ai-learning/loop.py` for the current priorities, evidence and next experiments.
 
 ## Next cycle (after 3.0.0)

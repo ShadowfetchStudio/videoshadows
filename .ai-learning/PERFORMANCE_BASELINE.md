@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). See the minute samples, app process scans and action timings under Acceleration and Refinement.
+
 Measured on the owner's Mac mini (Apple silicon, macOS 27.2), 2026-12-15, v2.8.0:
 
 | What | Result |

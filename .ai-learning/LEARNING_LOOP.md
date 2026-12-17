@@ -13,7 +13,7 @@ Run `python3 -B .ai-learning/loop.py` from the project root to see the next expe
 
 ## How results change the next run
 
-A blocker remains first until a matched pass addresses it. A numerical change in the wrong direction prompts a repeat under matched conditions. It does not prove a regression by itself. A changed metric, unit, direction or fixture suppresses the delta. Use a new fixture label for a different workload, test duration, sample size, host class or profile. Do not remove or rename a case to clear its history. Keep skipped cases pending. Only humans assign product and release scores.
+Each blocked fixture stays visible until a measured pass matches its metric, unit, direction and fixture. A pass on a second fixture cannot clear the first. Use the listed round and note to recover the original conditions. A numerical change in the wrong direction prompts a repeat under matched conditions. It does not prove a regression by itself. A changed metric, unit, direction or fixture suppresses the delta. Use a new fixture label for a different workload, test duration, sample size, host class or profile. Do not remove or rename a case to clear its history. Keep skipped cases pending. Only humans assign product and release scores.
 
 ## Five experiments from round 4
 
@@ -26,3 +26,15 @@ A blocker remains first until a matched pass addresses it. A numerical change in
 | Certification | Launch with Finder-like paths and a deliberately missing test transcoder. | Offer a recovery action without changing completed files or retrying automatically. |
 
 [Round 4 evidence](CRUCIBLE_2026-12-16_R4.md) · [Append-only observations](experiments.jsonl) · [Open work](IMPROVEMENT_BACKLOG.md)
+
+## Five experiments from round 5
+
+[Evidence and remaining risks](CRUCIBLE_2026-12-16_R5.md). Run the ranked plan first to see any earlier blockers.
+
+| Pass | Next experiment | Decision check |
+| --- | --- | --- |
+| Destruction | Interrupt the bridge between writing media and committing the library row. | Require exactly one resumable item and no orphan process after reopening. |
+| Reconstruction | Close the last window during a local queue recovery, then reopen through the Dock. | Check that the selected job and progress return once without duplicate work. |
+| Acceleration | Populate a synthetic library with 10,000 jobs, then filter during progress bursts. | Compare p95 to an idle library and assert results retain order under pagination. |
+| Refinement | Use the keyboard to inspect a local item, confirm rights, queue it and locate its transcript. | Check spoken labels and count actions from fresh and returning profiles. |
+| Certification | Hide the test transcoder and start a local export from a Finder-like environment. | Require a useful recovery message and preserve existing media and queue state. |

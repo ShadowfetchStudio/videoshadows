@@ -1,5 +1,7 @@
 # Learnings
 
+**Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). Eleven bridge trials covered local queue operations, cancellation, clipping, transcripts and worker cleanup.
+
 [Continuous review](LEARNING_LOOP.md) · Run `python3 -B .ai-learning/loop.py` for the current priorities, evidence and next experiments.
 
 - Tests must run with a throwaway HOME: `tests/conftest.py` now sets `HOME` to a temp dir at import, so first-launch migration and `Store()` defaults never see the owner's real library. Keep that block first in conftest.
