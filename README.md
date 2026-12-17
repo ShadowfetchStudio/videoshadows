@@ -1,6 +1,6 @@
 # VideoShadows
 
-**Source candidate · 3.0.0 build 45** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-16_R4.md). Existing downloads are unchanged.
+**Last tested candidate · 3.0.0 build 45** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-16_R4.md). Existing downloads are unchanged.
 
 **Find videos, choose what to keep, and build a library you can trust.**
 
@@ -146,3 +146,7 @@ See [troubleshooting](docs/TROUBLESHOOTING.md), the [changelog](CHANGELOG.md) an
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Test fixtures must be local or generated and must not contain cookies or signed URLs. Downloader changes need failure-path tests, not only a successful transfer.
 
 [Support ShadowfetchStudio](https://www.buymeacoffee.com/shadowfetcu) · [Report a bug](https://github.com/ShadowfetchStudio/videoshadows/issues)
+
+## Continuous quality review
+
+[Testing history and next experiments](.ai-learning/LEARNING_LOOP.md) · [Round 4 findings](.ai-learning/CRUCIBLE_2026-12-16_R4.md). Run `python3 -B .ai-learning/loop.py` to review open risks before contributing.

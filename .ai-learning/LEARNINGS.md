@@ -1,5 +1,7 @@
 # Learnings
 
+[Continuous review](LEARNING_LOOP.md) · Run `python3 -B .ai-learning/loop.py` for the current priorities, evidence and next experiments.
+
 - Tests must run with a throwaway HOME: `tests/conftest.py` now sets `HOME` to a temp dir at import, so first-launch migration and `Store()` defaults never see the owner's real library. Keep that block first in conftest.
 - Playwright browsers live inside the venv package (`.venv/.../playwright/driver/package/.local-browsers`); run tests and builds with `PLAYWRIGHT_BROWSERS_PATH=0`. There is no `~/Library/Caches/ms-playwright` on the owner's Mac.
 - FFmpeg/ffprobe are in `~/.local/bin` (not Homebrew). `runtime.configure_tool_path()` adds `~/.local/bin` based on `HOME`, so when smoke-testing a bundle under a temp HOME, symlink `<tempHOME>/.local/bin` to the real one.

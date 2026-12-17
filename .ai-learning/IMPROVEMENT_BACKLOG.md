@@ -1,5 +1,7 @@
 # Improvement backlog
 
+[Continuous review](LEARNING_LOOP.md) · Run `python3 -B .ai-learning/loop.py` for the current priorities, evidence and next experiments.
+
 ## Next cycle (after 3.0.0)
 
 1. Verify the remaining `docs/PARITY.md` rows by hand (needs a person at the Mac), then delete the Qt UI (`app.py`, `player.py`, `table.py`, `videoshadows-desktop`, `packaging/videoshadows.spec`, `scripts/build.py`, `install.sh --qt`) and PySide6 from the dependencies.
