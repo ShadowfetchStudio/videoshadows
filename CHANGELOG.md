@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+A damaged queue record appears as an unreadable job. Other downloads remain visible and can start. [Round 11 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R11.md).
+
 A queue process killed after publishing its verified download now reopens as completed, without a second download or leftover partial files. [Round 10 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R10.md).
 
 A malformed setting or an unknown duration in one stored job no longer prevents the queue from loading. [Round 9 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R9.md).

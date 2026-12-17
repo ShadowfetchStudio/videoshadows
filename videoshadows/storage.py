@@ -138,10 +138,17 @@ class Store:
                 for row in self.db.execute(
                     "SELECT id,candidate,options FROM jobs WHERE identity NOT LIKE 'clip:%'"
                 ).fetchall():
-                    candidate = Candidate(**json.loads(row["candidate"]))
-                    if candidate.extractor.lower().startswith("generic"):
-                        identity = output_identity(candidate, Options(**json.loads(row["options"])))
-                        self.db.execute("UPDATE OR IGNORE jobs SET identity=? WHERE id=?", (identity, row["id"]))
+                    try:
+                        candidate = Candidate(**json.loads(row["candidate"]))
+                        if not isinstance(candidate.extractor, str):
+                            continue
+                        if candidate.extractor.lower().startswith("generic"):
+                            identity = output_identity(candidate, Options(**json.loads(row["options"])))
+                        else:
+                            continue
+                    except (ValueError, TypeError, RecursionError):
+                        continue
+                    self.db.execute("UPDATE OR IGNORE jobs SET identity=? WHERE id=?", (identity, row["id"]))
             self.set_setting("generic_identity_v23", True)
         self.db.executescript("""
         CREATE VIRTUAL TABLE IF NOT EXISTS transcript_words USING fts5(job_id UNINDEXED, ordinal UNINDEXED, text);
@@ -217,7 +224,8 @@ class Store:
     def rows(self, include_removed=False):
         where = "" if include_removed else " WHERE removed=0"
         return [
-            self._decode(r) for r in self.db.execute("SELECT * FROM jobs" + where + " ORDER BY priority DESC, created")
+            self._queue_row(r)
+            for r in self.db.execute("SELECT * FROM jobs" + where + " ORDER BY priority DESC, created")
         ]
 
     def edit(self, job_id, options):
@@ -278,6 +286,25 @@ class Store:
         row["options"] = json.loads(row["options"])
         return row
 
+    @classmethod
+    def _queue_row(cls, row):
+        try:
+            job = cls._decode(row)
+            if isinstance(job["candidate"], dict) and isinstance(job["options"], dict):
+                return job
+        except (ValueError, TypeError, RecursionError):
+            pass
+        # Keep the original bytes available to backup and repair. Never run
+        # a job with missing settings or substitute a default output folder.
+        return dict(
+            row,
+            candidate={"title": "Unreadable job"},
+            options={},
+            status="failed",
+            error="Stored job data is damaged. Restore a backup or remove this job and add it again.",
+            unreadable=True,
+        )
+
     def claim(self, owner, ids=None):
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
@@ -288,7 +315,9 @@ class Store:
                     return None
                 sql += " AND id IN (" + ",".join("?" for _ in ids) + ")"
                 args.extend(ids)
-            row = self.db.execute(sql + " ORDER BY priority DESC, created LIMIT 1", args).fetchone()
+            candidates = self.db.execute(sql + " ORDER BY priority DESC, created", args)
+            row = next((r for r in candidates if not self._queue_row(r).get("unreadable")), None)
+            candidates.close()
             if row is None:
                 return None
             self.db.execute(

@@ -1,5 +1,7 @@
 # Test history
 
+**Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). Ruff checks passed. Python passed 128 tests with one skip. Swift passed 9 and 16 tests. Both paged and unpaged views exposed the damaged row. The next healthy job was assigned and the invalid bytes and stored status stayed unchanged.
+
 **Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). Ruff and formatting passed. Python passed 126 tests with one skip and Swift passed nine interface and 16 core tests. The two publication regressions failed before the change.
 
 **Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). Ruff and formatting passed. Python passed 123 tests with one skip and Swift passed nine interface and 16 core tests. The malformed-row regression failed before the change.

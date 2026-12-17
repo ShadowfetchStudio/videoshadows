@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). The 128 passing Python checks took 82.91 seconds. The two Swift suites took 7.01 and 3.44 seconds. The claim path now validates records in priority order. Latency with many damaged jobs remains unmeasured.
+
 **Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). A 256 MB relaunch run took a median 0.121 to 0.129 s before and 0.123 to 0.135 s after, but no longer needs Retry and leaves no staging folder. Recovery at launch now hashes the bundle: 0.0009 s before, 0.121 to 0.134 s after. No memory improvement is claimed.
 
 **Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). The stress run covered 10,000 rows and a concurrent removal. Paging still starts from an in-memory snapshot. No memory improvement is claimed.

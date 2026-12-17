@@ -1,5 +1,7 @@
 # VideoShadows continuous review
 
+**Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). Measure recovery and claim latency with a long prefix of damaged jobs. Confirm no invalid job is marked running, edited or deleted by recovery.
+
 **Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). Store one job with malformed JSON in a disposable library and load the queue. Require the other jobs to load and the damaged row to stay unchanged.
 
 **Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). Interrupt output publication with a disposable library and verify recovery on relaunch. Require consistent job status, checksum and file ownership without duplicate downloads.

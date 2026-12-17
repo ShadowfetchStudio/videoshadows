@@ -508,3 +508,21 @@ def test_malformed_nested_settings_do_not_block_other_jobs(client):
         assert jobs[1]["tags"] == "" and jobs[1]["duration"] is None
         assert jobs[1]["title"] == "ok"
     assert list(store.rows())[1]["options"] == bad
+
+
+@pytest.mark.parametrize("field", ["candidate", "options"])
+def test_bad_json_cannot_block_queue_or_claim(client, field):
+    store = client.bridge.require_store()
+    with store.db:
+        store.db.executemany(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES (?,?,?,?,'queued',?,?)",
+            [(str(i), str(i), '{"title":"ok"}', "{}", i, i) for i in range(2)],
+        )
+        store.db.execute(f"UPDATE jobs SET {field}=? WHERE id='0'", ("{bad",))
+    for paged in (True, False):
+        damaged, healthy = client.ok("jobs.list", paged=paged)["jobs"]
+        assert damaged["status"] == "failed" and damaged["error"]
+        assert healthy["title"] == "ok"
+    assert store.claim("test-owner")["id"] == "1"
+    assert store.claim("test-owner") is None
+    assert tuple(store.db.execute(f"SELECT {field},status FROM jobs WHERE id='0'").fetchone()) == ("{bad", "queued")
