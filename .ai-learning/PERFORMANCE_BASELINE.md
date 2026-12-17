@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). The stress run covered 10,000 rows and a concurrent removal. Paging still starts from an in-memory snapshot. No memory improvement is claimed.
+
 **Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Both native and Python stress tests ran with VIDEOSHADOWS_QUEUE_STRESS=1. The 10,000-job fixture and the oversized single-row regression passed. The database snapshot still loads all rows into memory.
 
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). With VIDEOSHADOWS_QUEUE_STRESS=1, the Python and native tests reconstructed a 10,000-row queue with Unicode titles. The Swift client now uses a set of IDs during decoding. Peak and settled memory under sustained mutation remain unmeasured.

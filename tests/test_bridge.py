@@ -488,3 +488,23 @@ def test_oversized_legacy_options_do_not_hide_queue_or_change_storage(client):
     job = client.ok("jobs.list", paged=True)["jobs"][0]
     assert job["options"] == {"project": "Keep"}
     assert next(iter(store.rows()))["options"] == json.loads(options)
+
+
+def test_malformed_nested_settings_do_not_block_other_jobs(client):
+    store = client.bridge.require_store()
+    bad = {"tags": ["🎬" * 3600] * 100, "project": "kept", "quality": {}, "max_items": 2**80, "retries": True}
+    with store.db:
+        store.db.executemany(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) VALUES (?,?,?,?,'queued',?,?)",
+            [
+                (str(i), str(i), '{"title":"ok","duration":"unknown"}', json.dumps(opts), i, i)
+                for i, opts in enumerate([{}, bad, {}])
+            ],
+        )
+    for paged in (True, False):
+        jobs = client.ok("jobs.list", paged=paged)["jobs"]
+        assert [j["id"] for j in jobs] == ["0", "1", "2"]
+        assert jobs[1]["options"] == {"project": "kept"}
+        assert jobs[1]["tags"] == "" and jobs[1]["duration"] is None
+        assert jobs[1]["title"] == "ok"
+    assert list(store.rows())[1]["options"] == bad

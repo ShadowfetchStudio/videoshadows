@@ -1,5 +1,7 @@
 # Engine bridge protocol (version 1)
 
+[Round 9](../.ai-learning/CRUCIBLE_2026-12-17_R9.md) · A malformed setting or an unknown duration in one stored job no longer prevents the queue from loading. The queue projection does not repair stored settings. Editing and saving a damaged job may replace invalid values with defaults. Malformed JSON and a process failure during output publication still need tests.
+
 [Round 8](../.ai-learning/CRUCIBLE_2026-12-17_R8.md) · Queue refresh now sends only recognized download settings. A large obsolete option can no longer hide all jobs. Oversized supported fields can still exceed a page. File rename interruption, memory under mutation and spoken Retry feedback remain open.
 
 The native app talks to the Python engine through `videoshadows-engine --bridge` (in the app bundle: `Contents/Resources/engine/videoshadows-engine`; from source: `python -m videoshadows.bridge`). One JSON object per line, UTF-8, on stdin (requests) and stdout (responses and events). Everything else the engine prints goes to stderr.

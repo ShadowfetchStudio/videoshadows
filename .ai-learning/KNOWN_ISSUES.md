@@ -1,5 +1,7 @@
 # Known issues
 
+**Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). The queue projection does not repair stored settings. Editing and saving a damaged job may replace invalid values with defaults. Malformed JSON and a process failure during output publication still need tests.
+
 **Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Oversized supported fields can still exceed a page. File rename interruption, memory under mutation and spoken Retry feedback remain open.
 
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Very large individual records still need a bounded preview. Crash recovery at the file rename boundary and spoken feedback on Retry are pending.

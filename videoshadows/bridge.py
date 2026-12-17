@@ -18,6 +18,7 @@ process trees terminated before the bridge exits.
 
 import base64
 import json
+import math
 import os
 import re
 import signal
@@ -39,6 +40,7 @@ MAX_LINE = 4 * 1024 * 1024
 MAX_IDS = 10000
 SETTING_KEYS = {"options", "notifications", "auto_run", "tool_path", "metal_model", "onboarded", "theme"}
 OPTION_FIELDS = {f.name for f in fields(Options)}
+_OPTION_TYPES = {f.name: type(f.default) if f.default is not None else float for f in fields(Options)}
 _ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 
 
@@ -135,12 +137,41 @@ def _urls(params):
 
 
 # ------------------------------------------------------------------------------------- public views
+def _queue_scalar(value, expected):
+    # Keep malformed legacy rows from invalidating an entire Swift Codable page.
+    # bool is a subclass of int in Python but has a different JSON type.
+    if type(value) is int:
+        return expected in (int, float) and -(2**63) <= value < 2**63
+    if type(value) is float:
+        return expected is float and math.isfinite(value)
+    return expected in (str, bool) and type(value) is expected
+
+
 def job_view(job, *, queue=False):
     candidate, options = job["candidate"], job["options"]
     if queue:
         # Extra legacy metadata can exceed the transport limit on its own.
         # Keep all editable settings and leave the authoritative row intact.
-        options = {k: v for k, v in options.items() if k in OPTION_FIELDS}
+        options = (
+            {
+                k: v
+                for k, v in options.items()
+                if k in _OPTION_TYPES
+                and (_queue_scalar(v, _OPTION_TYPES[k]) or (v is None and k in ("segment_start", "segment_end")))
+            }
+            if isinstance(options, dict)
+            else {}
+        )
+        candidate = (
+            {
+                k: v
+                for k, v in candidate.items()
+                if k in ("title", "url", "extractor", "creator", "duration", "thumbnail")
+                and _queue_scalar(v, float if k == "duration" else str)
+            }
+            if isinstance(candidate, dict)
+            else {}
+        )
     return public_data(
         {
             "id": job["id"],

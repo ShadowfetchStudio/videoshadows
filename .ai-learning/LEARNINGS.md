@@ -1,5 +1,7 @@
 # Learnings
 
+**Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). A malformed setting or an unknown duration in one stored job no longer prevents the queue from loading.
+
 **Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Queue refresh now sends only recognized download settings. A large obsolete option can no longer hide all jobs.
 
 **Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Build 49 keeps the last complete queue visible after a failed refresh and offers an accessible Retry action.
