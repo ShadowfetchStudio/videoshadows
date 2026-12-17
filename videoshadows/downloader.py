@@ -15,19 +15,19 @@ import requests
 import yt_dlp
 from yt_dlp.utils import download_range_func
 
+from .library import published_bundle
 from .models import Candidate, Options
 from .runtime import (
     BUNDLE_PREFIX,
     H264_ARGS,
-    LEGACY_BUNDLE_PREFIX,
     Logger,
     dir_bytes,
+    discard_staging,
     ffmpeg_base,
     job_staging,
     load_cookie_jar,
     media_probe,
     playwright_cookies,
-    read_safe_json,
     redact,
     run_checked,
     run_task_subprocess,
@@ -100,29 +100,20 @@ class Downloader:
                 raise RuntimeError(f"{tool} is missing. Install FFmpeg and run Diagnostics.")
         root = Path(self.options.destination)
         root.mkdir(parents=True, exist_ok=True)
+        suffix = job_id + (f"-r{revision}" if revision else "")
+        final = root / (BUNDLE_PREFIX + suffix)
+        # A previous process may have finalized before its queue commit. Recover only our exact,
+        # verified bundle, and drop the partials it left behind before they become orphans.
+        recovered = published_bundle(root, job_id, revision, self.cancel)
+        if recovered:
+            discard_staging(root, job_id)
+            return str(recovered)
+        if final.exists() or final.is_symlink():
+            raise FileExistsError("Output folder already exists and was not verified. Existing files were preserved.")
         stage = job_staging(root, job_id)
         work = stage / (f"work-{revision}" if revision else "work")
         work.mkdir(parents=True, exist_ok=True)
         self.budget(root)
-        suffix = job_id + (f"-r{revision}" if revision else "")
-        final = root / (BUNDLE_PREFIX + suffix)
-        # A previous process may have finalized before its queue commit. Recover only our exact manifest.
-        # VideoBot-era runs published under the old prefix; a verified bundle there is recovered too.
-        for existing in (final, root / (LEGACY_BUNDLE_PREFIX + suffix)):
-            if not existing.exists():
-                continue
-            manifest_path = existing / "manifest.json"
-            if manifest_path.is_file() and not manifest_path.is_symlink():
-                try:
-                    manifest = read_safe_json(manifest_path, 10 * 1024**2, "Unsafe or oversized manifest.")
-                except (OSError, ValueError):
-                    manifest = {}
-                if manifest.get("job_id") == job_id and self._verify_bundle(existing, manifest):
-                    return str(existing)
-            if existing == final:
-                raise FileExistsError(
-                    "Output folder already exists and was not verified. Existing files were preserved."
-                )
         self.emit("phase", phase="downloading", job_id=job_id)
         info = {}
         self._direct_source = candidate.direct
@@ -220,16 +211,9 @@ class Downloader:
             raise FileExistsError("Output appeared during finalization; it was preserved.")
         # Same filesystem: only verified finished media becomes visible in the final folder.
         os.rename(ready, final)
-        shutil.rmtree(stage, ignore_errors=True)
+        discard_staging(root, job_id)
         self.emit("progress", job_id=job_id, percent=100, phase="completed")
         return str(final)
-
-    def _verify_bundle(self, root, manifest):
-        files = manifest.get("files", [])
-        return bool(files) and all(
-            (p := root / item["name"]).parent == root and p.is_file() and sha256_file(p, self.cancel) == item["sha256"]
-            for item in files
-        )
 
     def _ytdlp(self, candidate, work):
         # Supervise extraction, fragment downloads and FFmpeg postprocessing alike.

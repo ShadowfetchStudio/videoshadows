@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). A 256 MB relaunch run took a median 0.121 to 0.129 s before and 0.123 to 0.135 s after, but no longer needs Retry and leaves no staging folder. Recovery at launch now hashes the bundle: 0.0009 s before, 0.121 to 0.134 s after. No memory improvement is claimed.
+
 **Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). The stress run covered 10,000 rows and a concurrent removal. Paging still starts from an in-memory snapshot. No memory improvement is claimed.
 
 **Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Both native and Python stress tests ran with VIDEOSHADOWS_QUEUE_STRESS=1. The 10,000-job fixture and the oversized single-row regression passed. The database snapshot still loads all rows into memory.

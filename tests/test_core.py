@@ -347,3 +347,92 @@ def test_finder_tool_path_preserves_explicit_choices(monkeypatch, tmp_path):
     entries = os.environ["PATH"].split(os.pathsep)
     assert entries[0] == "/chosen/bin"
     assert entries.count(str(tools)) == 1
+
+
+_PUBLISH_THEN_DIE = """
+import os, signal, sys
+from videoshadows.engine import run_queue
+from videoshadows.runtime import Cancellation
+
+real_rename = os.rename
+
+
+def publish_then_die(source, target):
+    real_rename(source, target)
+    os.kill(os.getpid(), signal.SIGKILL)
+
+
+os.rename = publish_then_die
+run_queue(sys.argv[1], Cancellation(), lambda *a, **k: None)
+"""
+
+
+def test_kill_after_publication_recovers_completed_job_without_download(media_site, tmp_path):
+    import hashlib
+    import os
+    import signal
+    import subprocess
+    import sys
+
+    origin, web = media_site
+    source_sha = hashlib.sha256((web / "tiny.mp4").read_bytes()).hexdigest()
+    db = tmp_path / "queue.sqlite3"
+    opt = options(tmp_path)
+    store = Store(db)
+    job_id, _ = store.add(Candidate(origin + "/tiny.mp4", direct=True), opt)
+    store.close()
+    root = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "PYTHONPATH": str(root)}
+    killed = subprocess.run(
+        [sys.executable, "-c", _PUBLISH_THEN_DIE, str(db)], cwd=root, env=env, capture_output=True, timeout=120
+    )
+    assert killed.returncode == -signal.SIGKILL, killed.stderr.decode()[-2000:]
+    bundle = Path(opt.destination) / ("VideoShadows-" + job_id)
+    assert (bundle / "manifest.json").is_file()
+    # Any second download would now fail: the source is gone.
+    (web / "tiny.mp4").rename(web / "moved.mp4")
+    with patch.object(Cancellation, "wait"):
+        assert run_queue(db, Cancellation(), lambda *a, **k: None) == "completed"
+    store = Store(db)
+    try:
+        job = store.rows()[0]
+    finally:
+        store.close()
+    assert (job["status"], job["output"], job["error"]) == ("completed", str(bundle), "")
+    manifest = json.loads((bundle / "manifest.json").read_text())
+    assert manifest["job_id"] == job_id and manifest["files"][0]["sha256"] == source_sha
+    assert all((bundle / f["name"]).stat().st_uid == os.getuid() for f in manifest["files"])
+    assert [p.name for p in Path(opt.destination).iterdir() if not p.name.startswith(".")] == [bundle.name]
+    assert not (Path(opt.destination) / ".videoshadows-staging" / job_id).exists()
+
+
+def test_recovered_bundle_leaves_no_staging(media_site, tmp_path):
+    origin, web = media_site
+    dl = Downloader(options(tmp_path), Cancellation(), lambda *a, **k: None)
+    first = dl.download("again", Candidate(origin + "/tiny.mp4", direct=True))
+    (web / "tiny.mp4").rename(web / "moved.mp4")
+    assert dl.download("again", Candidate(origin + "/tiny.mp4", direct=True)) == first
+    assert not (Path(dl.options.destination) / ".videoshadows-staging" / "again").exists()
+
+
+def test_recovery_never_adopts_a_changed_bundle(media_site, tmp_path):
+    origin, _ = media_site
+    opt = options(tmp_path)
+    store = Store(tmp_path / "queue.sqlite3")
+    try:
+        job_id, _ = store.add(Candidate(origin + "/tiny.mp4", direct=True), opt)
+        assert store.claim("old")["id"] == job_id
+        dl = Downloader(opt, Cancellation(), lambda *a, **k: None)
+        bundle = Path(dl.download(job_id, Candidate(origin + "/tiny.mp4", direct=True)))
+        partial = Path(opt.destination) / ".videoshadows-staging" / job_id / "work" / "direct.part"
+        partial.parent.mkdir(parents=True)
+        partial.write_bytes(b"partial")
+        media = next(p for p in bundle.iterdir() if p.suffix == ".mp4")
+        media.write_bytes(media.read_bytes() + b"x")
+        with patch("videoshadows.storage.psutil.Process", side_effect=ProcessLookupError):
+            assert store.recover() == 1
+        job = store.rows()[0]
+        assert (job["status"], job["output"]) == ("cancelled", "")
+        assert partial.read_bytes() == b"partial" and media.is_file()
+    finally:
+        store.close()

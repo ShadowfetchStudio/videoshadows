@@ -1,5 +1,7 @@
 # Learnings
 
+**Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). A queue process killed after publishing its verified download now reopens as completed, without a second download or leftover partial files.
+
 **Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). A malformed setting or an unknown duration in one stored job no longer prevents the queue from loading.
 
 **Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Queue refresh now sends only recognized download settings. A large obsolete option can no longer hide all jobs.

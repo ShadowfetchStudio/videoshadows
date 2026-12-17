@@ -1,5 +1,7 @@
 # Improvement backlog
 
+**Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). Store one job with malformed JSON in a disposable library and load the queue. Require the other jobs to load and the damaged row to stay unchanged.
+
 **Round 9 · 3.0.0 build 51** · [Review](CRUCIBLE_2026-12-17_R9.md). Interrupt output publication with a disposable library and verify recovery on relaunch. Require consistent job status, checksum and file ownership without duplicate downloads.
 
 **Round 8 · 3.0.0 build 50** · [Review](CRUCIBLE_2026-12-17_R8.md). Interrupt a refresh while a job completes and retry from the keyboard. Check focus, selection, row uniqueness and stored settings.

@@ -2,9 +2,10 @@
 
 import csv
 import json
+import re
 from pathlib import Path
 
-from .runtime import public_data, read_safe_json, sha256_file
+from .runtime import BUNDLE_PREFIX, LEGACY_BUNDLE_PREFIX, public_data, read_safe_json, sha256_file
 
 MEDIA = set(".mp4 .mov .mkv .webm .avi .wmv .flv .ts .mpeg .mp3 .m4a .flac .wav .opus .ogg .aac .aiff .aif".split())
 
@@ -47,6 +48,27 @@ def verify(job, cancel):
         except OSError:
             errors.append(item["name"] + ": missing or unreadable")
     return {"job_id": job["id"], "ok": not errors, "errors": errors}
+
+
+def published_bundle(destination, job_id, revision=0, cancel=None):
+    """The folder a runner already published for this job revision, if every file still verifies.
+
+    Publication renames the bundle before the queue records completion, so a process can die in
+    between. Recover only this job's exact, fully verified bundle; anything else stays untouched.
+    """
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", job_id):
+        return None
+    suffix = job_id + (f"-r{revision}" if revision else "")
+    # VideoBot-era runs published under the old prefix.
+    for folder in (Path(destination) / (prefix + suffix) for prefix in (BUNDLE_PREFIX, LEGACY_BUNDLE_PREFIX)):
+        if folder.is_symlink() or not folder.is_dir():
+            continue
+        try:
+            if verify({"id": job_id, "output": str(folder)}, cancel)["ok"]:
+                return folder
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return None
 
 
 def export_library(rows, path):

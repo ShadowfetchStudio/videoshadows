@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+A queue process killed after publishing its verified download now reopens as completed, without a second download or leftover partial files. [Round 10 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R10.md).
+
 A malformed setting or an unknown duration in one stored job no longer prevents the queue from loading. [Round 9 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R9.md).
 
 Queue refresh now sends only recognized download settings. A large obsolete option can no longer hide all jobs. [Round 8 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R8.md).

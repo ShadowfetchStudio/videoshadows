@@ -32,6 +32,13 @@ def staging_folders(root: Path, job_id: str):
     return [Path(root) / name / job_id for name in (STAGING_DIR, LEGACY_STAGING_DIR)]
 
 
+def discard_staging(root: Path, job_id: str):
+    """Remove a job's own partial folders after its verified bundle has been published."""
+    for folder in staging_folders(root, job_id):
+        if folder.is_dir() and not folder.is_symlink() and not folder.parent.is_symlink():
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def configure_tool_path():
     """Finder does not inherit shell profiles; find standard user-installed tools."""
     if sys.platform != "darwin":

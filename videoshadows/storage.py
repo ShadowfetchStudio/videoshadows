@@ -11,7 +11,9 @@ import uuid
 import psutil
 from pathlib import Path
 
+from .library import published_bundle
 from .models import Candidate, Options, normalize_url
+from .runtime import discard_staging
 
 
 def explicit_home():
@@ -60,6 +62,14 @@ def output_identity(candidate, options):
     return hashlib.sha256(
         json.dumps([source_identity(candidate), {k: pub[k] for k in _IDENTITY_KEYS}], sort_keys=True).encode()
     ).hexdigest()
+
+
+def _stored_destination(options):
+    try:
+        destination = json.loads(options).get("destination")
+    except (TypeError, ValueError, AttributeError):
+        return None
+    return destination if isinstance(destination, str) and destination else None
 
 
 class Store:
@@ -304,9 +314,15 @@ class Store:
             )
 
     def recover(self):
-        """Only recover jobs whose owning OS process demonstrably no longer exists."""
+        """Only recover jobs whose owning OS process demonstrably no longer exists.
+
+        A runner can die after publishing its verified bundle but before recording completion.
+        Such a job is completed with that bundle instead of being offered for another download.
+        """
         count = 0
-        for r in self.db.execute("SELECT id,owner,pid,process_created FROM jobs WHERE status='running'").fetchall():
+        for r in self.db.execute(
+            "SELECT id,owner,pid,process_created,options,revision FROM jobs WHERE status='running'"
+        ).fetchall():
             try:
                 p = psutil.Process(r["pid"]) if r["pid"] else None
                 if (
@@ -317,12 +333,29 @@ class Store:
                 ):
                     raise ProcessLookupError()
             except (ProcessLookupError, psutil.NoSuchProcess):
+                destination = _stored_destination(r["options"])
+                bundle = published_bundle(destination, r["id"], r["revision"] or 0) if destination else None
+                status, error = (
+                    ("completed", "") if bundle else ("cancelled", "Interrupted by shutdown; retry to resume.")
+                )
                 with self.db:
-                    count += self.db.execute(
-                        "UPDATE jobs SET status='cancelled',pid=0,error='Interrupted by shutdown; retry to resume.',updated=? "
+                    changed = self.db.execute(
+                        "UPDATE jobs SET status=?,pid=0,error=?,output=COALESCE(?,output),updated=? "
                         "WHERE id=? AND status='running' AND owner=? AND pid=? AND process_created=?",
-                        (time.time(), r["id"], r["owner"], r["pid"], r["process_created"]),
+                        (
+                            status,
+                            error,
+                            str(bundle) if bundle else None,
+                            time.time(),
+                            r["id"],
+                            r["owner"],
+                            r["pid"],
+                            r["process_created"],
+                        ),
                     ).rowcount
+                count += changed
+                if bundle and changed:
+                    discard_staging(destination, r["id"])
             except (PermissionError, psutil.AccessDenied):
                 pass
         return count
