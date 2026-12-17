@@ -1,5 +1,7 @@
 # Performance baseline
 
+**Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). With a 2 GB interrupted bundle, the first queue page took 0.795 to 1.300 s before and 0.058 to 0.133 s after (four runs each). With 10,000 small damaged jobs ahead of a healthy one, each claim took 44 to 57 ms. The 131 passing Python checks took 73.25 seconds.
+
 **Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). The 128 passing Python checks took 82.91 seconds. The two Swift suites took 7.01 and 3.44 seconds. The claim path now validates records in priority order. Latency with many damaged jobs remains unmeasured.
 
 **Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). A 256 MB relaunch run took a median 0.121 to 0.129 s before and 0.123 to 0.135 s after, but no longer needs Retry and leaves no staging folder. Recovery at launch now hashes the bundle: 0.0009 s before, 0.121 to 0.134 s after. No memory improvement is claimed.

@@ -27,7 +27,7 @@ The 2.x Qt UI (`app.py`, `player.py`, `table.py`, `videoshadows-desktop`) is dep
 
 ## States
 
-`queued → running → completed | failed | cancelled`. Retry transitions failed/cancelled back to queued. A process owner token prevents another runner from finishing its jobs. SQLite transactions prevent concurrent claim of the same record. Restart recovery checks both PID and process creation time, so reused process IDs do not leave stale jobs running forever. Access-denied process checks are treated conservatively.
+`queued → running → completed | failed | cancelled`. Retry transitions failed/cancelled back to queued. A process owner token prevents another runner from finishing its jobs. SQLite transactions prevent concurrent claim of the same record. Restart recovery checks both PID and process creation time, so reused process IDs do not leave stale jobs running forever. Access-denied process checks are treated conservatively. When the app's engine starts, an interrupted job whose bundle folder already exists keeps its dead owner and stays `running` while a background thread hashes that bundle. It then becomes completed, or cancelled if any file fails verification. The first queue page no longer waits for that hashing. Quitting stops the check and the next start repeats it.
 
 ## File ownership
 

@@ -50,19 +50,23 @@ def verify(job, cancel):
     return {"job_id": job["id"], "ok": not errors, "errors": errors}
 
 
+def bundle_folders(destination, job_id, revision=0):
+    """Folders that may hold this job revision's published bundle. Cheap: nothing is read or hashed."""
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", job_id):
+        return []
+    suffix = job_id + (f"-r{revision}" if revision else "")
+    # VideoBot-era runs published under the old prefix.
+    folders = (Path(destination) / (prefix + suffix) for prefix in (BUNDLE_PREFIX, LEGACY_BUNDLE_PREFIX))
+    return [folder for folder in folders if not folder.is_symlink() and folder.is_dir()]
+
+
 def published_bundle(destination, job_id, revision=0, cancel=None):
     """The folder a runner already published for this job revision, if every file still verifies.
 
     Publication renames the bundle before the queue records completion, so a process can die in
     between. Recover only this job's exact, fully verified bundle; anything else stays untouched.
     """
-    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", job_id):
-        return None
-    suffix = job_id + (f"-r{revision}" if revision else "")
-    # VideoBot-era runs published under the old prefix.
-    for folder in (Path(destination) / (prefix + suffix) for prefix in (BUNDLE_PREFIX, LEGACY_BUNDLE_PREFIX)):
-        if folder.is_symlink() or not folder.is_dir():
-            continue
+    for folder in bundle_folders(destination, job_id, revision):
         try:
             if verify({"id": job_id, "output": str(folder)}, cancel)["ok"]:
                 return folder

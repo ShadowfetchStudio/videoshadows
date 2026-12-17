@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+The queue now appears before the app checks a large interrupted download. That download stays Downloading until its files verify, then turns Completed. [Round 12 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R12.md).
+
 A damaged queue record appears as an unreadable job. Other downloads remain visible and can start. [Round 11 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R11.md).
 
 A queue process killed after publishing its verified download now reopens as completed, without a second download or leftover partial files. [Round 10 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R10.md).

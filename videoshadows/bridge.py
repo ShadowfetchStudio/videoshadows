@@ -32,7 +32,7 @@ from pathlib import Path
 
 from . import __version__
 from .models import Candidate, Options, normalize_url
-from .runtime import public_data, redact, run_task_subprocess, terminate_process_tree
+from .runtime import Cancellation, Cancelled, public_data, redact, run_task_subprocess, terminate_process_tree
 from .storage import Store, data_dir
 
 PROTOCOL = 1
@@ -294,6 +294,7 @@ class Bridge:
         self.candidates = {}
         self.stopping = threading.Event()
         self.watcher = None
+        self.recovery = None
         self.job_snapshot = None
 
     # -- output
@@ -338,11 +339,16 @@ class Bridge:
             if not migration["ok"]:
                 return self._hello_result(client)
             self.store = Store(self.db)
-            self.store.recover()
+            # Hashing an interrupted job's published bundle can take seconds per gigabyte.
+            # Show the queue first; those jobs stay "running" until verified in the background.
+            _, deferred = self.store.recover(defer_bundles=True)
             self.db = self.store.path
             self._apply_tool_path()
             self.watcher = threading.Thread(target=self._watch_jobs, name="jobs-watch", daemon=True)
             self.watcher.start()
+            if deferred:
+                self.recovery = threading.Thread(target=self._recover_bundles, name="recover-bundles", daemon=True)
+                self.recovery.start()
         return self._hello_result(client)
 
     def _hello_result(self, client):
@@ -365,6 +371,23 @@ class Bridge:
         base = os.environ.get("VIDEOSHADOWS_BASE_PATH") or os.environ.get("PATH", "")
         os.environ["VIDEOSHADOWS_BASE_PATH"] = base
         os.environ["PATH"] = folder + os.pathsep + base if folder and Path(folder).is_dir() else base
+
+    def _recover_bundles(self):
+        store = None
+        cancel = Cancellation()
+        cancel.event = self.stopping
+        try:
+            store = Store(self.db)
+            if store.recover(cancel=cancel):
+                # The watcher may take its first sample after this change, so say so directly.
+                self.event("jobs.changed")
+        except Cancelled:
+            pass  # Still owned by the dead process; the next start verifies it again.
+        except Exception as exc:
+            self.event("log", level="warning", message="Interrupted download check stopped: " + redact(exc))
+        finally:
+            if store:
+                store.close()
 
     def _watch_jobs(self):
         store, last = None, None
@@ -391,6 +414,8 @@ class Bridge:
         deadline = time.monotonic() + timeout
         for task in tasks:
             task.thread.join(max(0.1, deadline - time.monotonic()))
+        if self.recovery:
+            self.recovery.join(max(0.1, deadline - time.monotonic()))
         if self.store:
             self.store.close()
             self.store = None

@@ -10,6 +10,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 import psutil
 import pytest
@@ -526,3 +527,140 @@ def test_bad_json_cannot_block_queue_or_claim(client, field):
     assert store.claim("test-owner")["id"] == "1"
     assert store.claim("test-owner") is None
     assert tuple(store.db.execute(f"SELECT {field},status FROM jobs WHERE id='0'").fetchone()) == ("{bad", "queued")
+
+
+def test_long_damaged_prefix_is_never_claimed_edited_or_deleted(client):
+    store = client.bridge.require_store()
+    damaged = [("{bad", "{}"), ("[1]", "{}"), ('{"title":"ok"}', "{bad"), ("[" * 5000, "{}")]
+    with store.db:
+        store.db.executemany(
+            "INSERT INTO jobs(id,identity,candidate,options,status,priority,created,updated) "
+            "VALUES (?,?,?,?,'queued',9,?,?)",
+            [(f"d{i}", f"d{i}", *damaged[i % len(damaged)], i, i) for i in range(2000)],
+        )
+        store.db.execute(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated,owner,pid,process_created) "
+            "VALUES ('dead','dead','{bad','{bad','running',1,1,'gone',999999,1)"
+        )
+        store.db.execute(
+            "INSERT INTO jobs(id,identity,candidate,options,status,created,updated) "
+            """VALUES ('ok','ok','{"title":"ok"}','{}','queued',5000,5000)"""
+        )
+    before = store.db.execute("SELECT id,candidate,options FROM jobs ORDER BY id").fetchall()
+    with patch.object(psutil, "Process", side_effect=psutil.NoSuchProcess(999999)):
+        assert store.recover() == 1
+        assert store.recover() == 0
+    assert store.claim("test-owner")["id"] == "ok"
+    assert store.claim("test-owner") is None
+    assert store.db.execute("SELECT id,candidate,options FROM jobs ORDER BY id").fetchall() == before
+    statuses = dict(store.db.execute("SELECT id,status FROM jobs").fetchall())
+    assert statuses.pop("ok") == "running" and statuses.pop("dead") == "cancelled"
+    assert set(statuses.values()) == {"queued"} and len(statuses) == 2000
+    jobs = client.ok("jobs.list")["jobs"]
+    assert len(jobs) == 2002 and sum(j["status"] == "failed" for j in jobs) == 2001
+
+
+def _interrupted_bundle(store, tmp_path):
+    import hashlib
+
+    destination = tmp_path / "library"
+    job_id, _ = store.add(
+        Candidate("https://example.invalid/a.mp4", direct=True), Options(destination=str(destination))
+    )
+    bundle = destination / ("VideoShadows-" + job_id)
+    bundle.mkdir(parents=True)
+    (bundle / "a.mp4").write_bytes(b"media")
+    manifest = {
+        "job_id": job_id,
+        "files": [{"name": "a.mp4", "sha256": hashlib.sha256(b"media").hexdigest(), "bytes": 5}],
+    }
+    (bundle / "manifest.json").write_text(json.dumps(manifest))
+    with store.db:
+        store.db.execute(
+            "UPDATE jobs SET status='running',owner='gone',pid=999999,process_created=1 WHERE id=?", (job_id,)
+        )
+    return job_id, bundle
+
+
+def test_bundle_verification_does_not_delay_the_first_queue_page(tmp_path, monkeypatch):
+    from videoshadows import library
+
+    store = Store(tmp_path / "queue.sqlite3")
+    job_id, bundle = _interrupted_bundle(store, tmp_path)
+    store.add(Candidate("https://example.invalid/b.mp4", direct=True), Options(destination=str(tmp_path)))
+    store.close()
+    hashing, release = threading.Event(), threading.Event()
+    real_hash = library.sha256_file
+
+    def slow_hash(path, cancel=None):
+        hashing.set()
+        assert release.wait(10), "verification ran on the request thread"
+        return real_hash(path, cancel)
+
+    monkeypatch.setattr(library, "sha256_file", slow_hash)
+    monkeypatch.setattr(psutil, "Process", lambda pid: (_ for _ in ()).throw(psutil.NoSuchProcess(pid)))
+    c = Client(tmp_path / "queue.sqlite3")
+    try:
+        started = time.monotonic()
+        c.ok("hello")
+        jobs = {j["id"]: j for j in c.ok("jobs.list", paged=True)["jobs"]}
+        assert time.monotonic() - started < 5, "the first queue page waited for crash-recovery hashing"
+        assert hashing.wait(5) and not release.is_set()
+        assert len(jobs) == 2 and jobs[job_id]["status"] == "running" and not jobs[job_id]["output"]
+    finally:
+        release.set()
+    end = time.time() + 30
+    while time.time() < end and client_status(c, job_id) == "running":
+        time.sleep(0.05)
+    job = next(j for j in c.ok("jobs.list")["jobs"] if j["id"] == job_id)
+    assert (job["status"], job["output"]) == ("completed", str(bundle))
+    while time.time() < end and not any(e["event"] == "jobs.changed" for e in c.events()):
+        time.sleep(0.05)
+    assert any(e["event"] == "jobs.changed" for e in c.events()), "the app was not told about the recovered job"
+    c.bridge.shutdown()
+
+
+def test_shutdown_stops_deferred_verification_and_keeps_the_job_recoverable(tmp_path, monkeypatch):
+    from videoshadows import library
+
+    store = Store(tmp_path / "queue.sqlite3")
+    job_id, bundle = _interrupted_bundle(store, tmp_path)
+    store.close()
+    hashing = threading.Event()
+
+    def blocked_hash(path, cancel=None):
+        hashing.set()
+        end = time.time() + 10
+        while time.time() < end:
+            if cancel is not None:
+                cancel.check()
+            time.sleep(0.01)
+        raise AssertionError("shutdown did not cancel bundle verification")
+
+    monkeypatch.setattr(library, "sha256_file", blocked_hash)
+    monkeypatch.setattr(psutil, "Process", lambda pid: (_ for _ in ()).throw(psutil.NoSuchProcess(pid)))
+    c = Client(tmp_path / "queue.sqlite3")
+    started = time.monotonic()
+    c.ok("hello")
+    assert time.monotonic() - started < 5, "hello waited for crash-recovery hashing"
+    assert hashing.wait(5)
+    c.bridge.shutdown(timeout=5)
+    assert not any(t.name == "recover-bundles" and t.is_alive() for t in threading.enumerate())
+    store = Store(tmp_path / "queue.sqlite3")
+    try:
+        row = store.db.execute("SELECT status,output,owner FROM jobs WHERE id=?", (job_id,)).fetchone()
+        assert tuple(row) == ("running", "", "gone")
+        monkeypatch.undo()
+        with patch.object(psutil, "Process", side_effect=psutil.NoSuchProcess(999999)):
+            assert store.recover() == 1
+        assert store.rows()[0]["output"] == str(bundle)
+    finally:
+        store.close()
+
+
+def client_status(c, job_id):
+    store = Store(c.bridge.db)
+    try:
+        return store.db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()[0]
+    finally:
+        store.close()

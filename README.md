@@ -1,6 +1,6 @@
 # VideoShadows
 
-**Source candidate · 3.0.0 build 53** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-17_R11.md). Existing downloads are unchanged.
+**Source candidate · 3.0.0 build 54** · [Crucible review](.ai-learning/CRUCIBLE_2026-12-17_R12.md). Existing downloads are unchanged.
 
 **Find videos, choose what to keep, and build a library you can trust.**
 
@@ -15,7 +15,7 @@ It is part of the ShadowfetchStudio "Shadow" family (StreamShadows, ClipShadows,
 ## Features
 
 - **Discover** — paste video, playlist, channel or web-page addresses (or drop links on the window). VideoShadows lists what it finds with title, length, formats and creator, so you choose before anything downloads.
-- **Queue** — every item shows its state with a symbol and words, a progress bar with speed and time left, tries, priority and schedule. Retry, reorder, schedule a start time, change download settings, or remove (with Undo). Downloads that are interrupted resume where they stopped.
+- **Queue** — every item shows its state with a symbol and words, a progress bar with speed and time left, tries, priority and schedule. Retry, reorder, schedule a start time, change download settings, or remove (with Undo). Downloads that are interrupted resume where they stopped. After a crash the queue appears at once; a download that had already finished is checked in the background and then shown as completed.
 - **Library** — each download is a folder with the media, `manifest.json` (source, retrieval time, rights notes) and SHA-256 checksums. Verify checksums any time, show items in Finder, export a CSV/JSON list or a portable collection, and relink items you moved.
 - **Clips** — open any item in the player, press I and O to mark a range, and ⌘E exports it as a new clip with its own checksum and a link back to the original. Save named excerpts and export them together.
 - **Transcripts** — transcribe on your Mac (faster-whisper on the CPU, or whisper.cpp on Apple Metal). Nothing is uploaded. Click a line to jump there, correct mistakes (the original is kept), and search every transcript from the sidebar.
@@ -149,4 +149,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Test fixtures must be local or generate
 
 ## Continuous quality review
 
-[Testing history and next experiments](.ai-learning/LEARNING_LOOP.md) · [Round 11 findings](.ai-learning/CRUCIBLE_2026-12-17_R11.md). Run `python3 -B .ai-learning/loop.py` to review open risks before contributing.
+[Testing history and next experiments](.ai-learning/LEARNING_LOOP.md) · [Round 12 findings](.ai-learning/CRUCIBLE_2026-12-17_R12.md). Run `python3 -B .ai-learning/loop.py` to review open risks before contributing.

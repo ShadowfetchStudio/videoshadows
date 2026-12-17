@@ -11,7 +11,7 @@ import uuid
 import psutil
 from pathlib import Path
 
-from .library import published_bundle
+from .library import bundle_folders, published_bundle
 from .models import Candidate, Options, normalize_url
 from .runtime import discard_staging
 
@@ -342,13 +342,18 @@ class Store:
                 (time.time(), owner),
             )
 
-    def recover(self):
+    def recover(self, defer_bundles=False, cancel=None):
         """Only recover jobs whose owning OS process demonstrably no longer exists.
 
         A runner can die after publishing its verified bundle but before recording completion.
         Such a job is completed with that bundle instead of being offered for another download.
+
+        Verifying a bundle hashes every file in it. With ``defer_bundles`` a job that has a bundle
+        folder is left exactly as it is, still owned by its dead process, so a later full
+        ``recover()`` (for example on another thread) can verify it without delaying the caller.
+        Returns the number of jobs changed, plus with ``defer_bundles`` the number left for later.
         """
-        count = 0
+        count = deferred = 0
         for r in self.db.execute(
             "SELECT id,owner,pid,process_created,options,revision FROM jobs WHERE status='running'"
         ).fetchall():
@@ -363,7 +368,11 @@ class Store:
                     raise ProcessLookupError()
             except (ProcessLookupError, psutil.NoSuchProcess):
                 destination = _stored_destination(r["options"])
-                bundle = published_bundle(destination, r["id"], r["revision"] or 0) if destination else None
+                revision = r["revision"] or 0
+                if defer_bundles and destination and bundle_folders(destination, r["id"], revision):
+                    deferred += 1
+                    continue
+                bundle = published_bundle(destination, r["id"], revision, cancel) if destination else None
                 status, error = (
                     ("completed", "") if bundle else ("cancelled", "Interrupted by shutdown; retry to resume.")
                 )
@@ -387,7 +396,7 @@ class Store:
                     discard_staging(destination, r["id"])
             except (PermissionError, psutil.AccessDenied):
                 pass
-        return count
+        return (count, deferred) if defer_bundles else count
 
     def retry(self, ids):
         now = time.time()

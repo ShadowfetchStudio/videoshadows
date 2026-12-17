@@ -1,5 +1,7 @@
 # Project profile — VideoShadows
 
+**Round 12 · 3.0.0 build 54** · [Review](CRUCIBLE_2026-12-17_R12.md). The queue now appears before the app checks a large interrupted download. That download stays Downloading until its files verify, then turns Completed.
+
 **Round 11 · 3.0.0 build 53** · [Review](CRUCIBLE_2026-12-17_R11.md). A damaged queue record appears as an unreadable job. Other downloads remain visible and can start.
 
 **Round 10 · 3.0.0 build 52** · [Review](CRUCIBLE_2026-12-17_R10.md). A queue process killed after publishing its verified download now reopens as completed, without a second download or leftover partial files.

@@ -1,5 +1,7 @@
 # Engine bridge protocol (version 1)
 
+[Round 12](../.ai-learning/CRUCIBLE_2026-12-17_R12.md) · The queue now appears before the app checks a large interrupted download. That download stays Downloading until its files verify, then turns Completed. `hello` no longer hashes interrupted bundles; a background thread verifies them and sends `jobs.changed`. An interrupted job reads Downloading while its bundle is checked. A queue started during that check hashes the bundle again. Claims still scan every damaged row ahead of a healthy one. A damaged row needs removal or restoration.
+
 [Round 11](../.ai-learning/CRUCIBLE_2026-12-17_R11.md) · A damaged queue record appears as an unreadable job. Other downloads remain visible and can start. A damaged row needs removal or restoration. Many unreadable entries can slow assignment. Crash recovery hashing still runs during startup.
 
 [Round 10](../.ai-learning/CRUCIBLE_2026-12-17_R10.md) · A queue process killed after publishing its verified download now reopens as completed, without a second download or leftover partial files. `hello` now adopts that verified bundle while it recovers interrupted jobs. One stored job with malformed JSON still stops the whole queue from loading. Recovery hashes a large interrupted bundle during engine start, which delays the first queue page. A kill before publication still needs a test.
@@ -37,7 +39,7 @@ The native app talks to the Python engine through `videoshadows-engine --bridge`
 
 | Method | Params | Result |
 |---|---|---|
-| `hello` | `client?` | `protocol`, `engine_version`, `data_dir`, `database`, `ready`, `migration`, `pid`. First call runs the VideoBot → VideoShadows migration unless `--db` was given. |
+| `hello` | `client?` | `protocol`, `engine_version`, `data_dir`, `database`, `ready`, `migration`, `pid`. First call runs the VideoBot → VideoShadows migration unless `--db` was given, then recovers interrupted jobs. Jobs with a published bundle stay `running` until a background check verifies it, followed by `jobs.changed`. |
 | `ping`, `shutdown` | — | — |
 | `tools.status` | — | `tools` (ffmpeg, ffprobe, deno, node paths), `ready`, `js_runtime`, `tool_path` |
 | `diagnostics.run` | — | task (emits `diagnostics`) |
