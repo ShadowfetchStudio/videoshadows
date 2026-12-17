@@ -1,5 +1,7 @@
 # Improvement backlog
 
+**Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Interrupt a real refresh after the first page and trigger Retry from the keyboard. Require one consistent list, preserved selection and removal of the warning after recovery.
+
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). Measure peak and settled memory across repeated refreshes while the worker changes priorities. Require ordered unique IDs per snapshot, cancellation without partial display and stable memory after idle.
 
 **Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). [Five follow-up experiments](LEARNING_LOOP.md) include a decision check for each pass. Close and reopen during library recovery and real provider behavior need separate checks.

@@ -296,10 +296,14 @@ public actor EngineClient {
         }
         var jobs: [Job] = []
         var seen = Set<String>()
+        var ids = Set<String>()
         var params: JSONValue = ["include_removed": true, "paged": true]
         while true {
             try Task.checkCancellation()
             let page = try await request("jobs.list", params, as: Page.self)
+            guard page.jobs.allSatisfy({ !$0.id.isEmpty && ids.insert($0.id).inserted }) else {
+                throw EngineError.malformed
+            }
             jobs.append(contentsOf: page.jobs)
             guard let cursor = page.next else { return jobs }
             guard !page.jobs.isEmpty, !cursor.isEmpty, seen.insert(cursor).inserted else {

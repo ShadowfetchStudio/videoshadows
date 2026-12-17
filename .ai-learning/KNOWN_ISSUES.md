@@ -1,5 +1,7 @@
 # Known issues
 
+**Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Very large individual records still need a bounded preview. Crash recovery at the file rename boundary and spoken feedback on Retry are pending.
+
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). The bridge still retains one snapshot proportional to the queue size. A single job above the page limit fails the refresh. Retry after a crash between file publication and library commit still needs a separate test.
 
 **Round 5 · 3.0.0 build 47** · [Review](CRUCIBLE_2026-12-16_R5.md). Close and reopen during library recovery and real provider behavior need separate checks.

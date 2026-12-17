@@ -158,7 +158,8 @@ public final class AppModel {
     private var listenTask: Task<Void, Never>?
     private var schedulerTask: Task<Void, Never>?
     private var wakeObserver: (any NSObjectProtocol)?
-    private var refreshingJobs = false
+    public private(set) var refreshingJobs = false
+    public private(set) var queueRefreshFailed = false
     private var refreshAgain = false
     private var refreshPending = false
     private var taskWaiters: [String: CheckedContinuation<String, Never>] = [:]
@@ -413,7 +414,17 @@ public final class AppModel {
                 scheduleRefresh()
             }
         }
-        guard let all = try? await engine.jobSnapshot(), !Task.isCancelled else { return }
+        let all: [Job]
+        do {
+            all = try await engine.jobSnapshot()
+            try Task.checkCancellation()
+        } catch is CancellationError {
+            return
+        } catch {
+            queueRefreshFailed = true
+            return
+        }
+        queueRefreshFailed = false
         jobs = all.filter { !$0.removed }.sorted { ($0.status.sortOrder, -$0.priority, $0.created) < ($1.status.sortOrder, -$1.priority, $1.created) }
         removedJobs = all.filter(\.removed)
         selectedJobs.formIntersection(Set(all.map(\.id)))

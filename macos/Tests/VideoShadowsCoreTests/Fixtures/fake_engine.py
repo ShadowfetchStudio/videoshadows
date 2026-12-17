@@ -24,6 +24,18 @@ for line in sys.stdin:
     if method == "hello":
         send({"id": rid, "ok": True, "result": {"protocol": int(os.environ.get("FAKE_PROTOCOL", "1")), "engine_version": "test",
                                                  "data_dir": "/tmp/x", "database": "/tmp/x/q", "ready": True, "pid": os.getpid()}})
+    elif method == "jobs.list":
+        if "cursor" not in params:
+            page = {"jobs": [{"id": "a"}], "next": "first"}
+        else:
+            mode = os.environ.get("FAKE_QUEUE")
+            page = {"jobs": [{"id": "a" if mode == "duplicate" else "b"}]}
+            if mode == "loop":
+                page["next"] = "first"
+            elif mode == "error":
+                send({"id": rid, "ok": False, "error": {"code": "invalid", "message": "Expired"}})
+                continue
+        send({"id": rid, "ok": True, "result": page})
     elif method == "ping":
         send({"id": rid, "ok": True, "result": {"pong": True}})
     elif method == "echo":

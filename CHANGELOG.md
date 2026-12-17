@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Build 49 keeps the last complete queue visible after a failed refresh and offers an accessible Retry action. [Round 7 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R7.md).
+
 The native app now refreshes large queues in bounded pages and applies the result only after all jobs arrive. [Round 6 results and open checks](.ai-learning/CRUCIBLE_2026-12-17_R6.md).
 
 Eleven bridge trials covered local queue operations, cancellation, clipping, transcripts and worker cleanup. [Round 5 results and open checks](.ai-learning/CRUCIBLE_2026-12-16_R5.md).

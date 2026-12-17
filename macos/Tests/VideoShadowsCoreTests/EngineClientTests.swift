@@ -175,6 +175,14 @@ struct EngineClientTests {
         await client.stop()
     }
 
+    @Test(arguments: ["duplicate", "loop", "error"])
+    func incompleteSnapshotsNeverReachTheTable(_ mode: String) async throws {
+        let client = Repo.fakeClient(extraEnv: ["FAKE_QUEUE": mode])
+        await #expect(throws: EngineError.self) { try await client.jobSnapshot() }
+        #expect(try await client.request("ping")["pong"] == true)
+        await client.stop()
+    }
+
     @Test func protocolMismatchIsReported() async throws {
         let client = Repo.fakeClient(extraEnv: ["FAKE_PROTOCOL": "2"])
         await #expect(throws: EngineError.self) { try await client.start() }

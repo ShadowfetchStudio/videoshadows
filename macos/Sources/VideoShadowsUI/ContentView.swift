@@ -24,6 +24,17 @@ public struct ContentView: View {
                 .frame(minWidth: 520, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     VStack(spacing: 0) {
+                        if model.queueRefreshFailed {
+                            HStack {
+                                Label("Queue refresh failed. The list may be out of date.", systemImage: "exclamationmark.triangle")
+                                Spacer()
+                                Button("Retry") { Task { await model.refreshJobs() } }
+                                    .accessibilityLabel("Retry queue refresh")
+                                    .disabled(model.refreshingJobs)
+                            }
+                            .padding(8)
+                            Divider()
+                        }
                         if model.showLog {
                             Divider()
                             ActivityLogView(model: model)

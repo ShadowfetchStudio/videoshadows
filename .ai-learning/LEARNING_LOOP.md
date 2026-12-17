@@ -1,5 +1,7 @@
 # VideoShadows continuous review
 
+**Round 7 · 3.0.0 build 49** · [Review](CRUCIBLE_2026-12-17_R7.md). Interrupt a real refresh after the first page and trigger Retry from the keyboard. Require one consistent list, preserved selection and removal of the warning after recovery.
+
 **Round 6 · 3.0.0 build 48** · [Review](CRUCIBLE_2026-12-17_R6.md). Measure peak and settled memory across repeated refreshes while the worker changes priorities. Require ordered unique IDs per snapshot, cancellation without partial display and stable memory after idle.
 
 Run `python3 -B .ai-learning/loop.py` from the project root to see the next experiments. Start with the first unresolved user risk. Read the cited evidence and [existing lessons](LEARNINGS.md) before changing code. Priority reflects the latest evidence for each case. This plan is separate from the two human scorecards.
